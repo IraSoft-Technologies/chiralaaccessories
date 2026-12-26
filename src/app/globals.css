@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-navy: #142B4A;
+  --color-navy-dark: #0D1E35;
+  --color-navy-light: #1E3E69;
+  --color-gold: #D6AD62;
+  --color-gold-light: #E8CA8C;
+  --color-gold-dark: #B58B3F;
+  --color-surface: #F3F5F8;
+  --color-ink: #202936;
+  --color-muted: #5C6777;
+  --color-whatsapp: #16A34A;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #202936;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle luxury scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f3f5f8;
+}
+::-webkit-scrollbar-thumb {
+  background: #c8cfd8;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #142b4a;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+.animate-pulse-soft {
+  animation: pulse-soft 2s ease-in-out infinite;
+}
