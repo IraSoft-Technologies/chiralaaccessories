@@ -17,6 +17,7 @@ export async function POST(req: Request) {
     const guestToken = customer ? null : await getGuestCartToken();
     const cart = await prisma.cart.findFirst({
       where: customer ? { customerId: customer.id } : { guestToken: guestToken ?? "" },
+      include: { items: { include: { product: { select: { categoryId: true } } } } },
     });
     if (!cart) throw new AppError("Cart is empty.");
 
@@ -33,6 +34,12 @@ export async function POST(req: Request) {
     }
     if (coupon.membersOnly && !customer?.activeMembership) {
       throw new AppError("This coupon is exclusive to active paid members.");
+    }
+    if (
+      coupon.categoryId &&
+      !cart.items.some((i) => i.product.categoryId === coupon.categoryId)
+    ) {
+      throw new AppError("Add an eligible product from the coupon's category to apply it.");
     }
 
     await prisma.cart.update({

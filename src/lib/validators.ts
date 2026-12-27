@@ -217,6 +217,7 @@ export const couponSchema = z.object({
   usageLimitTotal: z.coerce.number().int().positive().optional().nullable(),
   usageLimitPerUser: z.coerce.number().int().positive().optional().nullable(),
   membersOnly: z.boolean().default(false),
+  categoryId: z.string().uuid().optional().nullable(),
   startAt: z.string().min(10),
   endAt: z.string().min(10),
   isActive: z.boolean().default(true),

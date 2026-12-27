@@ -227,8 +227,23 @@ export async function createOrderFromLines(params: {
         throw new AppError("You have already used this coupon.", 400, "COUPON_LIMIT_USER");
       }
     }
+    let eligibleSubtotal = subtotal;
+    if (coupon.categoryId) {
+      eligibleSubtotal = roundMoney(
+        computedItems
+          .filter((i) => productMap.get(i.productId)?.categoryId === coupon.categoryId)
+          .reduce((sum, i) => sum + i.lineTotal, 0)
+      );
+      if (eligibleSubtotal <= 0) {
+        throw new AppError(
+          "This coupon applies only to products in its designated category.",
+          400,
+          "COUPON_CATEGORY_MISMATCH"
+        );
+      }
+    }
     const check = calculateCouponDiscount({
-      subtotal,
+      subtotal: eligibleSubtotal,
       discountType: coupon.discountType,
       discountValue: Number(coupon.discountValue),
       minOrderAmount: Number(coupon.minOrderAmount),

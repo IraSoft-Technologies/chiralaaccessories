@@ -98,6 +98,9 @@ function buildVendorShareText(o: AdminOrder): string {
 export default function AdminOrdersPage() {
   const { notify } = useAppContext();
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [courierList, setCourierList] = useState<
+    { id: string; name: string; trackingUrlTemplate: string | null }[]
+  >([]);
   const [sourceFilter, setSourceFilter] = useState("ALL");
 
   // Vendor Share / Details Modal
@@ -108,6 +111,7 @@ export default function AdminOrdersPage() {
   const [uploadingLr, setUploadingLr] = useState(false);
   const [savingShip, setSavingShip] = useState(false);
   const [shipForm, setShipForm] = useState({
+    courierCompanyId: "",
     courierName: "",
     awbNumber: "",
     trackingUrl: "",
@@ -118,10 +122,17 @@ export default function AdminOrdersPage() {
   });
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/v1/admin/orders?limit=100&source=${sourceFilter}`);
+    const [res, cRes] = await Promise.all([
+      fetch(`/api/v1/admin/orders?limit=100&source=${sourceFilter}`),
+      fetch("/api/v1/admin/couriers?activeOnly=true"),
+    ]);
     if (res.ok) {
       const json = await res.json();
       setOrders(json.data?.orders ?? []);
+    }
+    if (cRes.ok) {
+      const cj = await cRes.json();
+      setCourierList(cj.data?.couriers ?? []);
     }
   }, [sourceFilter]);
 
@@ -147,6 +158,7 @@ export default function AdminOrdersPage() {
   const openShipModal = (o: AdminOrder) => {
     setShipOrder(o);
     setShipForm({
+      courierCompanyId: "",
       courierName: o.shipment?.courierName || "",
       awbNumber: o.shipment?.awbNumber || "",
       trackingUrl: o.shipment?.trackingUrl || "",
@@ -188,6 +200,7 @@ export default function AdminOrdersPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           manualShipment: {
+            courierCompanyId: shipForm.courierCompanyId || null,
             courierName: shipForm.courierName,
             awbNumber: shipForm.awbNumber,
             trackingUrl: shipForm.trackingUrl.trim() || null,
@@ -475,6 +488,32 @@ export default function AdminOrdersPage() {
             </div>
 
             <div className="space-y-3">
+              {courierList.length > 0 && (
+                <div>
+                  <Label>Select Saved Courier Company (optional)</Label>
+                  <Select
+                    value={shipForm.courierCompanyId}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      const picked = courierList.find((c) => c.id === id);
+                      setShipForm((f) => ({
+                        ...f,
+                        courierCompanyId: id,
+                        courierName: picked ? picked.name : f.courierName,
+                        trackingUrl:
+                          picked?.trackingUrlTemplate && f.awbNumber
+                            ? picked.trackingUrlTemplate.replace(/\{trackingId\}|\{awb\}/g, encodeURIComponent(f.awbNumber))
+                            : f.trackingUrl,
+                      }));
+                    }}
+                  >
+                    <option value="">Custom / Any parcel office...</option>
+                    {courierList.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </Select>
+                </div>
+              )}
               <div>
                 <Label>Courier / Parcel Office Name</Label>
                 <Input

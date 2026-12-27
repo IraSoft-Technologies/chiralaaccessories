@@ -9,6 +9,7 @@ import { releaseOrderStockTx } from "@/services/inventory.service";
 import { createCourierShipment } from "@/integrations/shiprocket";
 import { recordAuditLog } from "@/services/audit.service";
 import { dispatchCustomerNotification } from "@/services/notification.service";
+import { formatCourierTrackingUrl } from "@/lib/settings";
 
 export async function GET(
   _req: Request,
@@ -57,6 +58,7 @@ const updateOrderSchema = z.object({
   createShipment: z.boolean().optional(),
   manualShipment: z
     .object({
+      courierCompanyId: z.string().uuid().optional().nullable(),
       courierName: z.string().trim().min(2, "Courier / parcel office name is required").max(120),
       awbNumber: z.string().trim().min(2, "Tracking ID / AWB / LR number is required").max(120),
       trackingUrl: z
@@ -186,7 +188,20 @@ export async function PATCH(
 
     if (parsed.manualShipment) {
       const ms = parsed.manualShipment;
-      const cleanTrackingUrl = ms.trackingUrl?.trim() || null;
+      let resolvedCourierName = ms.courierName;
+      let cleanTrackingUrl = ms.trackingUrl?.trim() || null;
+      if (ms.courierCompanyId) {
+        const cc = await prisma.courierCompany.findUnique({
+          where: { id: ms.courierCompanyId },
+          select: { name: true, trackingUrlTemplate: true },
+        });
+        if (cc) {
+          resolvedCourierName = cc.name;
+          if (!cleanTrackingUrl && cc.trackingUrlTemplate) {
+            cleanTrackingUrl = formatCourierTrackingUrl(cc.trackingUrlTemplate, ms.awbNumber);
+          }
+        }
+      }
       const cleanLrPhotoUrl = ms.lrPhotoUrl?.trim() || null;
       const now = new Date();
 
@@ -195,7 +210,8 @@ export async function PATCH(
           where: { orderId: order.id },
           update: {
             provider: "manual_courier",
-            courierName: ms.courierName,
+            courierCompanyId: ms.courierCompanyId ?? null,
+            courierName: resolvedCourierName,
             awbNumber: ms.awbNumber,
             trackingUrl: cleanTrackingUrl,
             lrPhotoUrl: cleanLrPhotoUrl,
@@ -206,7 +222,8 @@ export async function PATCH(
           create: {
             orderId: order.id,
             provider: "manual_courier",
-            courierName: ms.courierName,
+            courierCompanyId: ms.courierCompanyId ?? null,
+            courierName: resolvedCourierName,
             awbNumber: ms.awbNumber,
             trackingUrl: cleanTrackingUrl,
             lrPhotoUrl: cleanLrPhotoUrl,

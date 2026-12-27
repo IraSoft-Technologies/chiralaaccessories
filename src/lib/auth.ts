@@ -256,6 +256,25 @@ export async function requireAdmin(
   return admin;
 }
 
+export async function requireAdminAny(
+  requiredPermissions: string[]
+): Promise<AuthenticatedAdmin> {
+  const admin = await getCurrentAdmin();
+  if (!admin) {
+    throw new UnauthorizedError("Admin authentication required.");
+  }
+  if (
+    admin.roleCode !== "SUPER_ADMIN" &&
+    requiredPermissions.length > 0 &&
+    !requiredPermissions.some((p) => admin.permissions.has(p))
+  ) {
+    throw new ForbiddenError(
+      `Missing required permission (one of: ${requiredPermissions.join(", ")})`
+    );
+  }
+  return admin;
+}
+
 export async function getOrCreateGuestCartToken(): Promise<string> {
   const cookieStore = await cookies();
   const existing = cookieStore.get(COOKIES.guestCart)?.value;

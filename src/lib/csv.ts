@@ -11,11 +11,13 @@ function escapeCsvCell(value: unknown): string {
 
 export function toCsv<T extends Record<string, unknown>>(
   rows: T[],
-  columns: { key: keyof T; header: string }[]
+  columns: { key: keyof T; header: string }[],
+  withBom = false
 ): string {
   const headerLine = columns.map((c) => escapeCsvCell(c.header)).join(",");
   const dataLines = rows.map((row) =>
     columns.map((c) => escapeCsvCell(row[c.key])).join(",")
   );
-  return [headerLine, ...dataLines].join("\r\n");
+  const body = [headerLine, ...dataLines].join("\r\n");
+  return withBom ? `\uFEFF${body}` : body;
 }

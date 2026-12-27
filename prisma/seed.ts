@@ -15,6 +15,7 @@ import { hashPassword } from "../src/lib/crypto";
 import {
   ADMIN_ROLE_CODES,
   ALL_PERMISSIONS,
+  ROLE_DEFINITIONS,
   ROLE_PERMISSION_MATRIX,
   SITE_SETTING_KEYS,
 } from "../src/lib/constants";
@@ -40,14 +41,12 @@ async function main() {
     permissionRecords.set(code, perm.id);
   }
 
-  // 2. Roles & role-permission mappings
+  // 2. Roles & role-permission mappings (7 RBAC roles + 3 legacy compatibility roles)
   const roleDefs = [
-    { code: ADMIN_ROLE_CODES.SUPER_ADMIN, name: "Super Admin", description: "Complete system access" },
-    { code: ADMIN_ROLE_CODES.PRODUCT_MANAGER, name: "Product Manager", description: "Products, categories, flash sales & promotions" },
-    { code: ADMIN_ROLE_CODES.ORDER_MANAGER, name: "Order Manager", description: "Orders, customers, delivery & WhatsApp conversion" },
-    { code: ADMIN_ROLE_CODES.INVENTORY_MANAGER, name: "Inventory Manager", description: "Stock levels, adjustments & movements" },
-    { code: ADMIN_ROLE_CODES.ACCOUNTS_MANAGER, name: "Accounts Manager", description: "Payments, verification, refunds & reports" },
-    { code: ADMIN_ROLE_CODES.SUPPORT_STAFF, name: "Support Staff", description: "Customer enquiries & notifications" },
+    ...ROLE_DEFINITIONS,
+    { code: ADMIN_ROLE_CODES.PRODUCT_MANAGER, name: "Product Manager", description: "Legacy: products, categories, flash sales & promotions" },
+    { code: ADMIN_ROLE_CODES.ACCOUNTS_MANAGER, name: "Accounts Manager", description: "Legacy: payments, verification, refunds & reports" },
+    { code: ADMIN_ROLE_CODES.SUPPORT_STAFF, name: "Support Staff", description: "Legacy: customer enquiries & notifications" },
   ];
 
   const roleRecords = new Map<string, string>();
@@ -427,6 +426,53 @@ async function main() {
         estimatedDaysMax: z.maxDays,
         isActive: true,
       },
+    });
+  }
+
+  // 9b. Starter Courier Companies (editable/deletable from Admin -> Delivery)
+  const courierDefs = [
+    {
+      code: "DTDC",
+      name: "DTDC Courier",
+      websiteUrl: "https://www.dtdc.in",
+      trackingUrlTemplate: "https://www.dtdc.in/tracking/tracking_results.asp?strCnno={trackingId}",
+      baseRate: 60,
+      freeAboveAmount: 1499,
+      estimatedDaysMin: 2,
+      estimatedDaysMax: 5,
+      codAvailable: true,
+      notes: "Default nationwide parcel courier",
+    },
+    {
+      code: "PROFESSIONAL",
+      name: "Professional Courier",
+      websiteUrl: "https://www.tpcindia.com",
+      trackingUrlTemplate: "https://www.tpcindia.com/",
+      baseRate: 55,
+      freeAboveAmount: 1499,
+      estimatedDaysMin: 2,
+      estimatedDaysMax: 4,
+      codAvailable: true,
+      notes: "Strong AP & Telangana coverage",
+    },
+    {
+      code: "APSRTC-CARGO",
+      name: "APSRTC Logistics / Cargo",
+      websiteUrl: "https://www.apsrtclogistics.in",
+      trackingUrlTemplate: "https://www.apsrtclogistics.in/",
+      baseRate: 50,
+      freeAboveAmount: 1999,
+      estimatedDaysMin: 1,
+      estimatedDaysMax: 2,
+      codAvailable: false,
+      notes: "Fast bus-parcel office dispatch within Andhra Pradesh",
+    },
+  ];
+  for (const c of courierDefs) {
+    await prisma.courierCompany.upsert({
+      where: { code: c.code },
+      update: {},
+      create: { ...c, isActive: true },
     });
   }
 
