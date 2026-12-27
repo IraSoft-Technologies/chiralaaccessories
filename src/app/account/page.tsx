@@ -63,13 +63,13 @@ export default function AccountPage() {
               My Account
             </h1>
             <p className="text-sm text-[#5C6777]">
-              Sign in with your mobile number to view your orders, saved addresses, membership status, and wishlist.
+              Sign in with your email address to view your orders, saved addresses, membership status, and wishlist.
             </p>
             <Link
               href="/login"
               className="inline-flex h-11 px-6 items-center rounded-xl bg-[#142B4A] text-white text-sm font-bold"
             >
-              Sign In with Mobile OTP
+              Sign In with Email OTP
             </Link>
           </div>
         ) : (
@@ -79,7 +79,10 @@ export default function AccountPage() {
               <div>
                 <p className="text-xs font-mono text-[#D6AD62]">{customer.customerCode}</p>
                 <h1 className="font-display text-3xl font-bold mt-1">{customer.fullName}</h1>
-                <p className="text-sm text-slate-300 mt-0.5">+91 {customer.mobileNumber}</p>
+                <p className="text-sm text-slate-300 mt-0.5">
+                  {customer.email || (customer.mobileNumber ? `+91 ${customer.mobileNumber}` : "")}
+                  {customer.email && customer.mobileNumber ? ` • +91 ${customer.mobileNumber}` : ""}
+                </p>
               </div>
               <button
                 type="button"

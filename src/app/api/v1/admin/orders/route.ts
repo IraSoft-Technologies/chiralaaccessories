@@ -31,6 +31,7 @@ export async function GET(req: Request) {
               { orderNumber: { contains: q, mode: "insensitive" } },
               { customer: { fullName: { contains: q, mode: "insensitive" } } },
               { customer: { mobileNumber: { contains: q } } },
+              { customer: { email: { contains: q, mode: "insensitive" } } },
             ],
           }
         : {}),
@@ -44,7 +45,7 @@ export async function GET(req: Request) {
         take: limit,
         include: {
           customer: {
-            select: { id: true, fullName: true, mobileNumber: true, customerCode: true },
+            select: { id: true, fullName: true, mobileNumber: true, email: true, customerCode: true },
           },
           items: true,
           address: true,

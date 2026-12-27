@@ -17,7 +17,7 @@ interface AdminOrder {
   deliveryType: string;
   grandTotal: string | number;
   createdAt: string;
-  customer: { fullName: string; mobileNumber: string };
+  customer: { fullName: string; mobileNumber: string | null; email?: string | null };
   shipment?: { awbNumber?: string | null; courierName?: string | null } | null;
 }
 
@@ -123,7 +123,7 @@ export default function AdminOrdersPage() {
                   </td>
                   <td className="px-4 py-3">
                     <p className="font-semibold">{o.customer.fullName}</p>
-                    <p className="text-[10px] text-[#5C6777]">{o.customer.mobileNumber}</p>
+                    <p className="text-[10px] text-[#5C6777]">{o.customer.mobileNumber || o.customer.email || "—"}</p>
                   </td>
                   <td className="px-4 py-3">
                     <p className="font-semibold">{o.paymentMethod}</p>

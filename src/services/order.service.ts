@@ -11,7 +11,7 @@ import {
   reserveStockTx,
 } from "./inventory.service";
 import { calculateShippingQuote } from "./shipping.service";
-import { dispatchNotification } from "./notification.service";
+import { dispatchCustomerNotification } from "./notification.service";
 
 export interface CreateOrderAddressInput {
   recipientName: string;
@@ -457,11 +457,10 @@ export async function createOrderFromLines(params: {
     });
   }
 
-  await dispatchNotification({
-    customerId: customer.id,
+  await dispatchCustomerNotification({
+    customer,
     eventCode: "ORDER_PLACED",
-    channel: "WHATSAPP",
-    recipient: customer.mobileNumber,
+    subject: `Order Confirmed – ${createdOrder.orderNumber}`,
     body: `Thank you ${customer.fullName}! Your Chirala Accessories order ${createdOrder.orderNumber} for ₹${grandTotal} has been placed (${params.paymentMethod}).`,
     templateName: "order_confirmation",
     templateParams: [customer.fullName, createdOrder.orderNumber, String(grandTotal)],

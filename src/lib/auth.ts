@@ -9,7 +9,7 @@ export interface AuthenticatedCustomer {
   id: string;
   customerCode: string;
   fullName: string;
-  mobileNumber: string;
+  mobileNumber: string | null;
   email: string | null;
   isVerified: boolean;
   marketingOptIn: boolean;
@@ -143,7 +143,7 @@ export async function getCurrentCustomer(): Promise<AuthenticatedCustomer | null
 export async function requireCustomer(): Promise<AuthenticatedCustomer> {
   const customer = await getCurrentCustomer();
   if (!customer) {
-    throw new UnauthorizedError("Please sign in with your mobile number to continue.");
+    throw new UnauthorizedError("Please sign in with your email to continue.");
   }
   return customer;
 }

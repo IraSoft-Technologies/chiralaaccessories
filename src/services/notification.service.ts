@@ -1,5 +1,6 @@
 import type { NotificationChannel, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getEnv } from "@/lib/env";
 import { sendWhatsAppMessage } from "@/integrations/whatsapp";
 import { sendEmailMessage } from "@/integrations/email";
 
@@ -109,4 +110,51 @@ export async function dispatchNotification(params: {
       metadata: params.metadata as Prisma.InputJsonValue | undefined,
     },
   });
+}
+
+export async function dispatchCustomerNotification(params: {
+  customer: { id: string; mobileNumber: string | null; email: string | null };
+  eventCode: string;
+  subject: string;
+  body: string;
+  templateName?: string;
+  templateParams?: string[];
+  isPromotional?: boolean;
+  metadata?: Record<string, unknown>;
+}) {
+  const env = getEnv();
+  const useEmail =
+    Boolean(params.customer.email) &&
+    (!params.customer.mobileNumber ||
+      (env.WHATSAPP_PROVIDER !== "meta_cloud" && env.EMAIL_PROVIDER === "smtp"));
+
+  if (useEmail && params.customer.email) {
+    return dispatchNotification({
+      customerId: params.customer.id,
+      eventCode: params.eventCode,
+      channel: "EMAIL",
+      recipient: params.customer.email,
+      subject: params.subject,
+      body: params.body,
+      isPromotional: params.isPromotional,
+      metadata: params.metadata,
+    });
+  }
+
+  if (params.customer.mobileNumber) {
+    return dispatchNotification({
+      customerId: params.customer.id,
+      eventCode: params.eventCode,
+      channel: "WHATSAPP",
+      recipient: params.customer.mobileNumber,
+      subject: params.subject,
+      body: params.body,
+      templateName: params.templateName,
+      templateParams: params.templateParams,
+      isPromotional: params.isPromotional,
+      metadata: params.metadata,
+    });
+  }
+
+  return null;
 }

@@ -22,6 +22,7 @@ export async function GET() {
       payments: env.PAYMENT_PROVIDER,
       whatsapp: env.WHATSAPP_PROVIDER,
       sms: env.SMS_PROVIDER,
+      email: env.EMAIL_PROVIDER,
       courier: env.COURIER_PROVIDER,
       storage: env.STORAGE_PROVIDER,
     },

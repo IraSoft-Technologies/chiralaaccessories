@@ -2,7 +2,7 @@
 
 import React, { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Smartphone, ShieldCheck, ArrowRight } from "lucide-react";
+import { Mail, ShieldCheck, ArrowRight } from "lucide-react";
 import { StoreHeader } from "@/components/storefront/store-header";
 import { StoreFooter } from "@/components/storefront/store-footer";
 import { Input, Label } from "@/components/ui/input";
@@ -14,9 +14,10 @@ function LoginFormInner() {
   const nextPath = params.get("next") || "/account";
   const { refreshAuth, refreshCartCount, notify } = useAppContext();
 
-  const [step, setStep] = useState<"MOBILE" | "OTP">("MOBILE");
-  const [mobile, setMobile] = useState("");
+  const [step, setStep] = useState<"EMAIL" | "OTP">("EMAIL");
+  const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
+  const [mobile, setMobile] = useState("");
   const [otp, setOtp] = useState("");
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [devHint, setDevHint] = useState<string | null>(null);
@@ -26,19 +27,21 @@ function LoginFormInner() {
     e.preventDefault();
     setBusy(true);
     try {
+      const normalizedEmail = email.trim().toLowerCase();
       const res = await fetch("/api/v1/auth/send-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mobileNumber: mobile, purpose: "LOGIN" }),
+        body: JSON.stringify({ email: normalizedEmail, purpose: "LOGIN" }),
       });
       const json = await res.json();
       if (!res.ok) {
         notify(json.error?.message || "Could not send OTP.", "error");
         return;
       }
+      setEmail(normalizedEmail);
       setDevHint(json.data?.devOtpHint || null);
       setStep("OTP");
-      notify("OTP sent to your mobile number.", "success");
+      notify("OTP sent to your email address.", "success");
     } catch {
       notify("Unable to reach authentication server.", "error");
     } finally {
@@ -54,9 +57,10 @@ function LoginFormInner() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mobileNumber: mobile,
+          email: email.trim().toLowerCase(),
           otp,
           fullName: fullName.trim() || undefined,
+          mobileNumber: mobile.trim() || undefined,
           marketingOptIn,
         }),
       });
@@ -80,26 +84,26 @@ function LoginFormInner() {
     <div className="max-w-md w-full mx-auto rounded-3xl bg-white border border-slate-200 p-8 shadow-sm space-y-6">
       <div className="text-center space-y-2">
         <div className="h-12 w-12 rounded-2xl bg-[#142B4A] text-[#D6AD62] flex items-center justify-center mx-auto">
-          <Smartphone className="h-6 w-6" />
+          <Mail className="h-6 w-6" />
         </div>
         <h1 className="font-display text-2xl font-bold text-[#142B4A]">
           Customer Sign In / Register
         </h1>
         <p className="text-xs text-[#5C6777]">
-          Quick, secure mobile number OTP verification — no password needed.
+          Quick, secure Gmail / email OTP verification — no password needed.
         </p>
       </div>
 
-      {step === "MOBILE" ? (
+      {step === "EMAIL" ? (
         <form onSubmit={sendOtp} className="space-y-4">
           <div>
-            <Label>Mobile Number (India)</Label>
+            <Label>Gmail / Email Address</Label>
             <Input
               required
-              type="tel"
-              value={mobile}
-              onChange={(e) => setMobile(e.target.value)}
-              placeholder="e.g. 9876543210"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="e.g. name@gmail.com"
             />
           </div>
           <div>
@@ -110,6 +114,15 @@ function LoginFormInner() {
               placeholder="Your name"
             />
           </div>
+          <div>
+            <Label>WhatsApp / Mobile Number (optional)</Label>
+            <Input
+              type="tel"
+              value={mobile}
+              onChange={(e) => setMobile(e.target.value)}
+              placeholder="e.g. 9876543210 (optional)"
+            />
+          </div>
           <label className="flex items-start gap-2 text-xs text-[#5C6777] cursor-pointer">
             <input
               type="checkbox"
@@ -117,14 +130,14 @@ function LoginFormInner() {
               onChange={(e) => setMarketingOptIn(e.target.checked)}
               className="mt-0.5 accent-[#142B4A]"
             />
-            <span>Receive optional WhatsApp flash sale alerts &amp; new arrival updates.</span>
+            <span>Receive optional flash sale alerts &amp; new arrival updates.</span>
           </label>
           <button
             type="submit"
             disabled={busy}
             className="w-full h-11 rounded-xl bg-[#142B4A] text-white font-bold text-sm hover:bg-[#1E3E69] inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
-            {busy ? "Sending OTP…" : "Send 6-Digit OTP"}
+            {busy ? "Sending OTP…" : "Send 6-Digit Email OTP"}
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
@@ -132,12 +145,12 @@ function LoginFormInner() {
         <form onSubmit={verifyOtp} className="space-y-4">
           {devHint && (
             <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900">
-              <strong>Development Mock SMS:</strong> Your OTP is{" "}
+              <strong>Development Mock Email:</strong> Your OTP is{" "}
               <span className="font-mono font-bold">{devHint}</span> (disabled in production).
             </div>
           )}
           <div>
-            <Label>Enter 6-Digit OTP sent to +91 {mobile}</Label>
+            <Label>Enter 6-Digit OTP sent to {email}</Label>
             <Input
               required
               maxLength={6}
@@ -147,6 +160,9 @@ function LoginFormInner() {
               placeholder="123456"
               className="text-center text-lg font-mono tracking-[0.35em]"
             />
+            <p className="text-[11px] text-[#5C6777] mt-1.5">
+              Please check your Inbox and Spam/Promotions folder.
+            </p>
           </div>
           <button
             type="submit"
@@ -157,10 +173,10 @@ function LoginFormInner() {
           </button>
           <button
             type="button"
-            onClick={() => setStep("MOBILE")}
+            onClick={() => setStep("EMAIL")}
             className="w-full text-xs font-semibold text-[#5C6777] hover:text-[#142B4A] cursor-pointer"
           >
-            Change mobile number
+            Change email address
           </button>
         </form>
       )}

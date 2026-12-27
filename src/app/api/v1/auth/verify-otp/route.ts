@@ -17,12 +17,14 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const parsed = verifyOtpSchema.parse(body);
+    const email = parsed.email.toLowerCase();
+    const mobileNumber = parsed.mobileNumber ? parsed.mobileNumber : null;
     const env = getEnv();
     const now = new Date();
 
     const record = await prisma.otpVerification.findFirst({
       where: {
-        mobileNumber: parsed.mobileNumber,
+        email,
         consumedAt: null,
         expiresAt: { gt: now },
       },
@@ -40,11 +42,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const candidateHash = hashOtp(
-      parsed.mobileNumber,
-      parsed.otp,
-      env.OTP_HASH_SECRET
-    );
+    const candidateHash = hashOtp(email, parsed.otp, env.OTP_HASH_SECRET);
     const isMatch = timingSafeHexEqual(candidateHash, record.codeHash);
 
     if (!isMatch) {
@@ -61,16 +59,28 @@ export async function POST(req: Request) {
     });
 
     let customer = await prisma.customer.findUnique({
-      where: { mobileNumber: parsed.mobileNumber },
+      where: { email },
     });
 
+    let safeMobileToAssign: string | undefined;
+    if (mobileNumber) {
+      const existingByMobile = await prisma.customer.findUnique({
+        where: { mobileNumber },
+        select: { id: true },
+      });
+      if (!existingByMobile || (customer && existingByMobile.id === customer.id)) {
+        safeMobileToAssign = mobileNumber;
+      }
+    }
+
     if (!customer) {
+      const fallbackName = email.split("@")[0]?.slice(0, 100) || "Customer";
       customer = await prisma.customer.create({
         data: {
           customerCode: generateCode("CA-CUST"),
-          mobileNumber: parsed.mobileNumber,
-          fullName: parsed.fullName || `Customer ${parsed.mobileNumber.slice(-4)}`,
-          email: parsed.email ? parsed.email.toLowerCase() : null,
+          email,
+          mobileNumber: safeMobileToAssign ?? null,
+          fullName: parsed.fullName || fallbackName,
           isVerified: true,
           marketingOptIn: Boolean(parsed.marketingOptIn),
           consentAt: parsed.marketingOptIn ? now : null,
@@ -84,7 +94,9 @@ export async function POST(req: Request) {
           isVerified: true,
           lastLoginAt: now,
           ...(parsed.fullName ? { fullName: parsed.fullName } : {}),
-          ...(parsed.email ? { email: parsed.email.toLowerCase() } : {}),
+          ...(safeMobileToAssign && !customer.mobileNumber
+            ? { mobileNumber: safeMobileToAssign }
+            : {}),
           ...(parsed.marketingOptIn !== undefined
             ? {
                 marketingOptIn: parsed.marketingOptIn,

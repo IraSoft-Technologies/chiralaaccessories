@@ -6,7 +6,7 @@ export interface CustomerContextUser {
   id: string;
   customerCode: string;
   fullName: string;
-  mobileNumber: string;
+  mobileNumber: string | null;
   email: string | null;
   activeMembership: {
     id: string;

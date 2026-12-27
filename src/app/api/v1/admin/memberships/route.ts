@@ -18,7 +18,7 @@ export async function GET(req: Request) {
           : {},
       orderBy: { createdAt: "desc" },
       include: {
-        customer: { select: { id: true, fullName: true, mobileNumber: true, customerCode: true } },
+        customer: { select: { id: true, fullName: true, mobileNumber: true, email: true, customerCode: true } },
         plan: { select: { id: true, name: true, code: true, validityDays: true } },
         payments: { orderBy: { createdAt: "desc" }, take: 1 },
         history: { orderBy: { createdAt: "desc" }, take: 5 },

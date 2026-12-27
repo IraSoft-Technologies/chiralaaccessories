@@ -3,7 +3,7 @@ import {
   convertOrderReservationsToSaleTx,
   releaseOrderStockTx,
 } from "./inventory.service";
-import { dispatchNotification } from "./notification.service";
+import { dispatchCustomerNotification } from "./notification.service";
 
 export interface JobRunSummary {
   ranAt: string;
@@ -103,11 +103,10 @@ export async function runScheduledJobs(): Promise<JobRunSummary> {
       });
     });
 
-    await dispatchNotification({
-      customerId: m.customerId,
+    await dispatchCustomerNotification({
+      customer: m.customer,
       eventCode: "MEMBERSHIP_EXPIRED",
-      channel: "WHATSAPP",
-      recipient: m.customer.mobileNumber,
+      subject: `Membership Expired – ${m.plan.name}`,
       body: `Hello ${m.customer.fullName}, your Chirala Accessories ${m.plan.name} membership (${m.membershipNumber}) has expired. Renew anytime to continue enjoying member pricing!`,
       templateName: "membership_expired",
       templateParams: [m.customer.fullName, m.plan.name],
@@ -136,11 +135,10 @@ export async function runScheduledJobs(): Promise<JobRunSummary> {
     });
     if (recent) continue;
 
-    await dispatchNotification({
-      customerId: m.customerId,
+    await dispatchCustomerNotification({
+      customer: m.customer,
       eventCode: "MEMBERSHIP_EXPIRING_SOON",
-      channel: "WHATSAPP",
-      recipient: m.customer.mobileNumber,
+      subject: `Membership Expiring Soon – ${m.plan.name}`,
       body: `Reminder: Your Chirala Accessories ${m.plan.name} membership (${m.membershipNumber}) expires soon. Renew early to keep exclusive discounts active!`,
       templateName: "membership_expiring_soon",
       templateParams: [m.customer.fullName, m.plan.name],

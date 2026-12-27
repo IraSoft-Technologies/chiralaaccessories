@@ -7,7 +7,7 @@ import {
   verifyRazorpayWebhookSignature,
 } from "@/integrations/razorpay";
 import { convertOrderReservationsToSaleTx } from "./inventory.service";
-import { dispatchNotification } from "./notification.service";
+import { dispatchCustomerNotification } from "./notification.service";
 
 /**
  * Verifies a client-submitted Razorpay payment signature server-side, marks the
@@ -97,11 +97,10 @@ export async function verifyAndConfirmOrderPayment(params: {
   });
 
   if (!result.alreadyProcessed) {
-    await dispatchNotification({
-      customerId: result.order.customerId,
+    await dispatchCustomerNotification({
+      customer: result.order.customer,
       eventCode: "PAYMENT_CONFIRMED",
-      channel: "WHATSAPP",
-      recipient: result.order.customer.mobileNumber,
+      subject: `Payment Received – ${result.order.orderNumber}`,
       body: `Payment received for order ${result.order.orderNumber} (₹${Number(result.order.grandTotal)}). Your order is confirmed and being prepared!`,
       templateName: "payment_confirmation",
       templateParams: [result.order.orderNumber, String(result.order.grandTotal)],

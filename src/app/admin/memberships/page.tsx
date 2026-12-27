@@ -13,7 +13,7 @@ interface MemberRow {
   paymentStatus: string;
   feeSnapshot: string | number;
   endDate: string | null;
-  customer: { fullName: string; mobileNumber: string };
+  customer: { fullName: string; mobileNumber: string | null; email?: string | null };
   plan: { name: string; validityDays: number };
 }
 
@@ -118,7 +118,7 @@ export default function AdminMembershipsPage() {
                   <td className="px-4 py-3 font-mono font-bold text-[#142B4A]">{m.membershipNumber}</td>
                   <td className="px-4 py-3">
                     <p className="font-semibold">{m.customer.fullName}</p>
-                    <p className="text-[10px] text-[#5C6777]">{m.customer.mobileNumber}</p>
+                    <p className="text-[10px] text-[#5C6777]">{m.customer.mobileNumber || m.customer.email || "—"}</p>
                   </td>
                   <td className="px-4 py-3">{m.plan.name} ({formatINR(m.feeSnapshot)})</td>
                   <td className="px-4 py-3">

@@ -212,7 +212,7 @@ model Customer {
   id            String         @id @default(uuid()) @db.Uuid
   customerCode  String         @unique @map("customer_code") @db.VarChar(32)
   fullName      String         @map("full_name") @db.VarChar(120)
-  mobileNumber  String         @unique @map("mobile_number") @db.VarChar(15)
+  mobileNumber  String?        @unique @map("mobile_number") @db.VarChar(15)
   email         String?        @unique @db.VarChar(180)
   isVerified    Boolean        @default(false) @map("is_verified")
   status        CustomerStatus @default(ACTIVE)
@@ -269,7 +269,8 @@ model CustomerAddress {
 
 model OtpVerification {
   id           String    @id @default(uuid()) @db.Uuid
-  mobileNumber String    @map("mobile_number") @db.VarChar(15)
+  mobileNumber String?   @map("mobile_number") @db.VarChar(15)
+  email        String?   @db.VarChar(180)
   purpose      String    @default("LOGIN") @db.VarChar(32)
   codeHash     String    @map("code_hash") @db.VarChar(128)
   attemptCount Int       @default(0) @map("attempt_count")
@@ -280,6 +281,7 @@ model OtpVerification {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([mobileNumber, purpose, createdAt])
+  @@index([email, purpose, createdAt])
   @@index([expiresAt])
   @@map("otp_verifications")
 }

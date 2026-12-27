@@ -8,7 +8,7 @@ import { AppError, NotFoundError } from "@/lib/errors";
 import { releaseOrderStockTx } from "@/services/inventory.service";
 import { createCourierShipment } from "@/integrations/shiprocket";
 import { recordAuditLog } from "@/services/audit.service";
-import { dispatchNotification } from "@/services/notification.service";
+import { dispatchCustomerNotification } from "@/services/notification.service";
 
 export async function GET(
   _req: Request,
@@ -130,11 +130,10 @@ export async function PATCH(
         },
       });
 
-      await dispatchNotification({
-        customerId: order.customerId,
+      await dispatchCustomerNotification({
+        customer: order.customer,
         eventCode: "ORDER_SHIPPED",
-        channel: "WHATSAPP",
-        recipient: order.customer.mobileNumber,
+        subject: `Order Shipped – ${order.orderNumber}`,
         body: `Your order ${order.orderNumber} is packed & ready with ${shipResult.courierName}. AWB: ${shipResult.awbNumber}. Track: ${shipResult.trackingUrl}`,
         templateName: "order_shipped",
         templateParams: [order.orderNumber, shipResult.courierName, shipResult.awbNumber],
@@ -220,11 +219,10 @@ export async function PATCH(
         summary: `Order ${order.orderNumber}: ${order.orderStatus} -> ${parsed.orderStatus}`,
       });
 
-      await dispatchNotification({
-        customerId: order.customerId,
+      await dispatchCustomerNotification({
+        customer: order.customer,
         eventCode: `ORDER_${parsed.orderStatus}`,
-        channel: "WHATSAPP",
-        recipient: order.customer.mobileNumber,
+        subject: `Order Update – ${order.orderNumber}`,
         body: `Order ${order.orderNumber} status update: ${parsed.orderStatus.replace(/_/g, " ")}.`,
       });
 

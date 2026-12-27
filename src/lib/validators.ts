@@ -28,16 +28,23 @@ export const positiveIntSchema = z.coerce
   .positive("Quantity must be at least 1")
   .max(10_000);
 
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email("Enter a valid email address")
+  .max(180, "Email address is too long");
+
 export const sendOtpSchema = z.object({
-  mobileNumber: indianMobileSchema,
+  email: emailSchema,
   purpose: z.enum(["LOGIN", "REGISTER"]).default("LOGIN"),
 });
 
 export const verifyOtpSchema = z.object({
-  mobileNumber: indianMobileSchema,
+  email: emailSchema,
   otp: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit OTP"),
   fullName: z.string().trim().min(2).max(120).optional(),
-  email: z.string().trim().email().optional().or(z.literal("")),
+  mobileNumber: indianMobileSchema.optional().or(z.literal("")),
   marketingOptIn: z.boolean().optional(),
 });
 

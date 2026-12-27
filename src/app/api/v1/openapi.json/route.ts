@@ -39,7 +39,7 @@ export async function GET() {
       "/auth/send-otp": {
         post: {
           tags: ["Authentication"],
-          summary: "Send rate-limited 6-digit OTP to customer mobile number",
+          summary: "Send rate-limited 6-digit OTP to customer email address (Gmail/SMTP)",
           responses: { "200": { description: "OTP queued/sent" }, "429": { description: "Cooldown or rate limited" } },
         },
       },

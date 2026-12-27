@@ -5,7 +5,7 @@ import { sendOtpSchema } from "@/lib/validators";
 import { generateOtpCode, hashOtp } from "@/lib/crypto";
 import { assertRateLimit, getClientIp } from "@/lib/rate-limit";
 import { assertSameOrigin, csrfForbiddenResponse } from "@/lib/csrf";
-import { sendOtpSms } from "@/integrations/sms";
+import { sendOtpEmail } from "@/integrations/email";
 import { AppError } from "@/lib/errors";
 
 export async function POST(req: Request) {
@@ -16,10 +16,11 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const parsed = sendOtpSchema.parse(body);
+    const email = parsed.email.toLowerCase();
     const env = getEnv();
 
     assertRateLimit({
-      key: `otp-mobile:${parsed.mobileNumber}`,
+      key: `otp-email:${email}`,
       maxRequests: 5,
       windowSeconds: 300,
     });
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
     // Enforce resend cooldown
     const recent = await prisma.otpVerification.findFirst({
       where: {
-        mobileNumber: parsed.mobileNumber,
+        email,
         purpose: parsed.purpose,
         createdAt: {
           gt: new Date(Date.now() - env.OTP_RESEND_COOLDOWN_SECONDS * 1000),
@@ -44,12 +45,13 @@ export async function POST(req: Request) {
     }
 
     const code = generateOtpCode();
-    const codeHash = hashOtp(parsed.mobileNumber, code, env.OTP_HASH_SECRET);
+    const codeHash = hashOtp(email, code, env.OTP_HASH_SECRET);
     const expiresAt = new Date(Date.now() + env.OTP_EXPIRY_MINUTES * 60 * 1000);
 
-    await prisma.otpVerification.create({
+    const record = await prisma.otpVerification.create({
       data: {
-        mobileNumber: parsed.mobileNumber,
+        email,
+        mobileNumber: null,
         purpose: parsed.purpose,
         codeHash,
         maxAttempts: env.OTP_MAX_ATTEMPTS,
@@ -58,13 +60,25 @@ export async function POST(req: Request) {
       },
     });
 
-    const smsResult = await sendOtpSms(parsed.mobileNumber, code);
+    let emailResult;
+    try {
+      emailResult = await sendOtpEmail(email, code);
+    } catch (err) {
+      // Remove un-sent OTP so cooldown doesn't lock out the user after SMTP errors
+      await prisma.otpVerification.delete({ where: { id: record.id } }).catch(() => {});
+      console.error("Email OTP send failed:", err);
+      throw new AppError(
+        "Unable to send verification email right now. Please try again shortly.",
+        502,
+        "EMAIL_SEND_FAILED"
+      );
+    }
 
     return ok({
-      message: "OTP sent successfully.",
+      message: "OTP sent to your email address.",
       expiresInSeconds: env.OTP_EXPIRY_MINUTES * 60,
-      provider: smsResult.provider,
-      ...(smsResult.devOtpHint ? { devOtpHint: smsResult.devOtpHint } : {}),
+      provider: emailResult.provider,
+      ...(emailResult.devOtpHint ? { devOtpHint: emailResult.devOtpHint } : {}),
     });
   } catch (err) {
     return handleApiError(err);

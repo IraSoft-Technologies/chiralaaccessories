@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { generateCode } from "@/lib/utils";
 import { createPaymentOrder } from "@/integrations/razorpay";
-import { dispatchNotification } from "./notification.service";
+import { dispatchCustomerNotification } from "./notification.service";
 import type { PaymentMethod, MembershipStatus } from "@prisma/client";
 
 export async function initiateMembershipPurchase(params: {
@@ -161,11 +161,10 @@ export async function activateMembership(
     return m;
   });
 
-  await dispatchNotification({
-    customerId: updated.customerId,
+  await dispatchCustomerNotification({
+    customer: updated.customer,
     eventCode: "MEMBERSHIP_ACTIVATED",
-    channel: "WHATSAPP",
-    recipient: updated.customer.mobileNumber,
+    subject: `Welcome to ${updated.plan.name} – Chirala Accessories`,
     body: `Welcome to Chirala Accessories ${updated.plan.name}! Your membership (${updated.membershipNumber}) is now ACTIVE. Enjoy member-exclusive pricing on all eligible products.`,
     templateName: "membership_activated",
     templateParams: [updated.customer.fullName, updated.plan.name, updated.membershipNumber],
