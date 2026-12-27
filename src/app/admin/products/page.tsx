@@ -342,12 +342,35 @@ export default function AdminProductsPage() {
   };
 
   const archiveProduct = async (id: string) => {
-    if (!confirm("Archive this product? Historical orders will remain intact.")) return;
+    if (!confirm("Archive this product? It will be hidden from the store while keeping order history intact.")) return;
     const res = await fetch(`/api/v1/admin/products/${id}`, { method: "DELETE" });
     if (res.ok) {
       notify("Product archived", "info");
       load();
     }
+  };
+
+  const deleteProductPermanently = async (p: AdminProduct) => {
+    if (
+      !confirm(
+        `Permanently delete "${p.name}" (${p.productCode})?\n\nThis removes the product, its images, colours, and stock from the store forever and cannot be undone.`
+      )
+    ) {
+      return;
+    }
+    const res = await fetch(`/api/v1/admin/products/${p.id}?permanent=true`, {
+      method: "DELETE",
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      notify(
+        json.error?.message || "Could not permanently delete product.",
+        "error"
+      );
+      return;
+    }
+    notify(`Permanently deleted ${p.productCode}`, "success");
+    load();
   };
 
   return (
@@ -451,9 +474,16 @@ export default function AdminProductsPage() {
                     <button
                       type="button"
                       onClick={() => archiveProduct(p.id)}
-                      className="text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      className="text-amber-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Archive className="h-3.5 w-3.5" /> Archive
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteProductPermanently(p)}
+                      className="text-red-600 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Delete
                     </button>
                   </td>
                 </tr>

@@ -5,7 +5,7 @@ import { PERMISSIONS } from "@/lib/constants";
 import { ok, handleApiError } from "@/lib/api-response";
 import { productSchema } from "@/lib/validators";
 import { assertSameOrigin, csrfForbiddenResponse } from "@/lib/csrf";
-import { NotFoundError } from "@/lib/errors";
+import { AppError, NotFoundError } from "@/lib/errors";
 import { recordAuditLog } from "@/services/audit.service";
 
 export async function GET(
@@ -214,6 +214,47 @@ export async function DELETE(
   try {
     const admin = await requireAdmin(PERMISSIONS.PRODUCTS_MANAGE);
     const { id } = await context.params;
+    const permanent =
+      new URL(req.url).searchParams.get("permanent") === "true";
+
+    if (permanent) {
+      const existing = await prisma.product.findUnique({
+        where: { id },
+        select: { id: true, productCode: true, name: true },
+      });
+      if (!existing) throw new NotFoundError("Product not found");
+
+      const [orderItemCount, enquiryCount] = await Promise.all([
+        prisma.orderItem.count({ where: { productId: id } }),
+        prisma.whatsAppEnquiry.count({ where: { productId: id } }),
+      ]);
+
+      if (orderItemCount > 0 || enquiryCount > 0) {
+        const parts: string[] = [];
+        if (orderItemCount > 0) {
+          parts.push(`${orderItemCount} existing order(s)`);
+        }
+        if (enquiryCount > 0) {
+          parts.push(`${enquiryCount} WhatsApp enquiry/enquiries`);
+        }
+        throw new AppError(
+          `Cannot permanently delete "${existing.name}" because it is linked to ${parts.join(" and ")}. Please Archive it instead to preserve history.`,
+          409,
+          "PRODUCT_HAS_REFERENCES"
+        );
+      }
+
+      await prisma.product.delete({ where: { id } });
+      await recordAuditLog({
+        adminUserId: admin.id,
+        action: "PRODUCT_DELETED_PERMANENTLY",
+        entityType: "Product",
+        entityId: id,
+        summary: `Permanently deleted product ${existing.productCode} (${existing.name})`,
+      });
+      return ok({ deleted: true, id, productCode: existing.productCode });
+    }
+
     // Soft archive preserves historical OrderItem FK integrity
     const archived = await prisma.product.update({
       where: { id },
