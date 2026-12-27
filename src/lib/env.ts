@@ -92,7 +92,12 @@ let cachedEnv: ServerEnv | null = null;
 
 export function getEnv(): ServerEnv {
   if (cachedEnv) return cachedEnv;
-  const parsed = serverEnvSchema.safeParse(process.env);
+  // Treat empty strings ("") pasted in Vercel/Netlify/Docker UIs as undefined so defaults apply
+  const sanitizedEnv: Record<string, string | undefined> = {};
+  for (const [k, v] of Object.entries(process.env)) {
+    sanitizedEnv[k] = typeof v === "string" && v.trim() === "" ? undefined : v;
+  }
+  const parsed = serverEnvSchema.safeParse(sanitizedEnv);
   if (!parsed.success) {
     console.error("Invalid environment variables:", parsed.error.flatten().fieldErrors);
     throw new Error("Environment validation failed");
