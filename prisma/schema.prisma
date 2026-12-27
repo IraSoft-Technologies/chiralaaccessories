@@ -1281,6 +1281,7 @@ model Shipment {
   awbNumber          String?        @unique @map("awb_number") @db.VarChar(120)
   trackingUrl        String?        @map("tracking_url") @db.VarChar(500)
   labelUrl           String?        @map("label_url") @db.VarChar(500)
+  lrPhotoUrl         String?        @map("lr_photo_url") @db.VarChar(600)
   status             ShipmentStatus @default(PENDING)
   shippingCost       Decimal        @default(0) @map("shipping_cost") @db.Decimal(12, 2)
   pickupScheduledAt  DateTime?      @map("pickup_scheduled_at") @db.Timestamptz(3)

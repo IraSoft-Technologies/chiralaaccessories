@@ -56,6 +56,7 @@ export default function CheckoutPage() {
     orderNumber: string;
     grandTotal: number;
     paymentMethod: string;
+    adminWhatsAppUrl?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -133,6 +134,7 @@ export default function CheckoutPage() {
         orderNumber: json.data.order.orderNumber,
         grandTotal: Number(json.data.order.grandTotal),
         paymentMethod: json.data.order.paymentMethod,
+        adminWhatsAppUrl: json.data.adminWhatsAppUrl,
       });
       notify("Order placed successfully!", "success");
     } catch {
@@ -164,6 +166,16 @@ export default function CheckoutPage() {
               Payable Total: {formatINR(confirmedOrder.grandTotal)} ({confirmedOrder.paymentMethod})
             </p>
             <div className="pt-4 flex flex-wrap justify-center gap-3">
+              {confirmedOrder.adminWhatsAppUrl && (
+                <a
+                  href={confirmedOrder.adminWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-11 px-6 rounded-xl bg-[#16A34A] text-white text-sm font-bold inline-flex items-center hover:bg-[#15803D]"
+                >
+                  Send Order Copy on WhatsApp
+                </a>
+              )}
               <Link
                 href="/account"
                 className="h-11 px-6 rounded-xl bg-[#142B4A] text-white text-sm font-bold inline-flex items-center"
@@ -195,7 +207,7 @@ export default function CheckoutPage() {
         {!customer && (
           <div className="mb-6 rounded-2xl bg-[#142B4A] text-white p-5 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm">
-              Sign in with your mobile number OTP to complete your order and apply active membership pricing.
+              Sign in with your email OTP to complete your order and apply active membership pricing.
             </p>
             <Link
               href="/login?next=/checkout"
@@ -334,7 +346,7 @@ export default function CheckoutPage() {
                   {
                     value: "COURIER" as const,
                     title: "Nationwide Courier",
-                    desc: "Pan-India tracking via Shiprocket / Delhivery",
+                    desc: "Any courier / parcel service with tracking ID, link & LR photo",
                   },
                 ].map((opt) => (
                   <label

@@ -55,6 +55,40 @@ const updateOrderSchema = z.object({
     .optional(),
   note: z.string().trim().max(400).optional(),
   createShipment: z.boolean().optional(),
+  manualShipment: z
+    .object({
+      courierName: z.string().trim().min(2, "Courier / parcel office name is required").max(120),
+      awbNumber: z.string().trim().min(2, "Tracking ID / AWB / LR number is required").max(120),
+      trackingUrl: z
+        .string()
+        .trim()
+        .max(500)
+        .refine(
+          (u) => u === "" || u.startsWith("https://") || u.startsWith("http://"),
+          "Tracking URL must start with https:// or http://"
+        )
+        .optional()
+        .nullable(),
+      lrPhotoUrl: z
+        .string()
+        .trim()
+        .max(600)
+        .refine(
+          (u) =>
+            u === "" ||
+            u.startsWith("https://") ||
+            u.startsWith("http://") ||
+            u.startsWith("/uploads/") ||
+            u.startsWith("/images/"),
+          "LR photo URL must be an uploaded image or http(s) link"
+        )
+        .optional()
+        .nullable(),
+      shippingCost: z.coerce.number().min(0).max(100_000).optional(),
+      note: z.string().trim().max(400).optional().nullable(),
+      markShipped: z.boolean().optional().default(true),
+    })
+    .optional(),
   localDeliveryAssign: z
     .object({
       staffName: z.string().trim().min(2).max(120),
@@ -145,6 +179,103 @@ export async function PATCH(
         entityType: "Order",
         entityId: id,
         summary: `Created shipment AWB ${shipResult.awbNumber} for ${order.orderNumber}`,
+      });
+
+      return ok({ shipment });
+    }
+
+    if (parsed.manualShipment) {
+      const ms = parsed.manualShipment;
+      const cleanTrackingUrl = ms.trackingUrl?.trim() || null;
+      const cleanLrPhotoUrl = ms.lrPhotoUrl?.trim() || null;
+      const now = new Date();
+
+      const shipment = await prisma.$transaction(async (tx) => {
+        const upserted = await tx.shipment.upsert({
+          where: { orderId: order.id },
+          update: {
+            provider: "manual_courier",
+            courierName: ms.courierName,
+            awbNumber: ms.awbNumber,
+            trackingUrl: cleanTrackingUrl,
+            lrPhotoUrl: cleanLrPhotoUrl,
+            status: "IN_TRANSIT",
+            ...(ms.shippingCost !== undefined ? { shippingCost: ms.shippingCost } : {}),
+            shippedAt: now,
+          },
+          create: {
+            orderId: order.id,
+            provider: "manual_courier",
+            courierName: ms.courierName,
+            awbNumber: ms.awbNumber,
+            trackingUrl: cleanTrackingUrl,
+            lrPhotoUrl: cleanLrPhotoUrl,
+            status: "IN_TRANSIT",
+            shippingCost: ms.shippingCost ?? Number(order.shippingCharge),
+            shippedAt: now,
+          },
+        });
+
+        await tx.shipmentEvent.create({
+          data: {
+            shipmentId: upserted.id,
+            status: "IN_TRANSIT",
+            description:
+              ms.note?.trim() ||
+              `Dispatched via ${ms.courierName} (Tracking/LR: ${ms.awbNumber})`,
+            occurredAt: now,
+          },
+        });
+
+        if (
+          ms.markShipped &&
+          ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"].includes(order.orderStatus)
+        ) {
+          await tx.order.update({
+            where: { id: order.id },
+            data: { orderStatus: "SHIPPED" },
+          });
+          await tx.orderStatusHistory.create({
+            data: {
+              orderId: order.id,
+              previousStatus: order.orderStatus,
+              newStatus: "SHIPPED",
+              note: `Dispatched via ${ms.courierName} | ID/LR: ${ms.awbNumber}`,
+              changedById: admin.id,
+            },
+          });
+        }
+
+        return upserted;
+      });
+
+      const trackLines = [
+        `Your Chirala Accessories order ${order.orderNumber} has been dispatched!`,
+        `Courier: ${ms.courierName}`,
+        `Tracking ID / AWB / LR: ${ms.awbNumber}`,
+        ...(cleanTrackingUrl ? [`Track Link: ${cleanTrackingUrl}`] : []),
+        ...(cleanLrPhotoUrl ? [`LR Copy Photo: ${cleanLrPhotoUrl}`] : []),
+      ];
+
+      await dispatchCustomerNotification({
+        customer: order.customer,
+        eventCode: "ORDER_SHIPPED",
+        subject: `Order Dispatched – ${order.orderNumber}`,
+        body: trackLines.join("\n"),
+        templateName: "order_shipped",
+        templateParams: [
+          order.orderNumber,
+          ms.courierName,
+          cleanTrackingUrl ? `${ms.awbNumber} (${cleanTrackingUrl})` : ms.awbNumber,
+        ],
+      });
+
+      await recordAuditLog({
+        adminUserId: admin.id,
+        action: "SHIPMENT_UPDATED_MANUAL",
+        entityType: "Order",
+        entityId: id,
+        summary: `Saved courier dispatch for ${order.orderNumber}: ${ms.courierName} (${ms.awbNumber})`,
       });
 
       return ok({ shipment });

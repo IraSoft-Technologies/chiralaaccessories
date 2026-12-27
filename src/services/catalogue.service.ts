@@ -31,6 +31,16 @@ function mapProductToDTO(
     isNewArrival: boolean;
     category: { id: string; name: string; slug: string };
     images: { id: string; url: string; altText: string | null }[];
+    variants?: {
+      id: string;
+      sku: string;
+      label: string;
+      color: string | null;
+      size: string | null;
+      mrp: unknown;
+      regularPrice: unknown;
+      memberPrice: unknown;
+    }[];
     inventories: { quantityOnHand: number; quantityReserved: number; reorderLevel: number }[];
     flashSaleItems: {
       id: string;
@@ -105,6 +115,22 @@ function mapProductToDTO(
     images: p.images.length
       ? p.images
       : [{ id: "fallback", url: "/images/handbag-tan.jpg", altText: p.name }],
+    variants: (p.variants ?? []).map((v) => ({
+      id: v.id,
+      sku: v.sku,
+      label: v.label,
+      color: v.color,
+      size: v.size,
+      mrp: v.mrp !== null && v.mrp !== undefined ? Number(v.mrp) : null,
+      regularPrice:
+        v.regularPrice !== null && v.regularPrice !== undefined
+          ? Number(v.regularPrice)
+          : null,
+      memberPrice:
+        v.memberPrice !== null && v.memberPrice !== undefined
+          ? Number(v.memberPrice)
+          : null,
+    })),
     mrp: Number(p.mrp),
     regularPrice: Number(p.regularPrice),
     memberPrice: Number(p.memberPrice),
@@ -383,6 +409,7 @@ export async function getProductBySlug(slug: string): Promise<{
       include: {
         category: { select: { id: true, name: true, slug: true } },
         images: { orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }] },
+        variants: { where: { isActive: true }, orderBy: { createdAt: "asc" } },
         inventories: {
           select: { quantityOnHand: true, quantityReserved: true, reorderLevel: true },
         },

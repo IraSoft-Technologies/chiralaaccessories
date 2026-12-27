@@ -78,6 +78,18 @@ export const categorySchema = z.object({
   isFeatured: z.boolean().default(false),
 });
 
+export const productVariantInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  sku: z.string().trim().min(2).max(60),
+  label: z.string().trim().min(1).max(100),
+  color: z.string().trim().max(50).optional().nullable(),
+  size: z.string().trim().max(50).optional().nullable(),
+  mrp: moneySchema.optional().nullable(),
+  regularPrice: moneySchema.optional().nullable(),
+  memberPrice: moneySchema.optional().nullable(),
+  isActive: z.boolean().optional().default(true),
+});
+
 export const productSchema = z.object({
   productCode: z.string().trim().min(2).max(40),
   sku: z.string().trim().min(2).max(60),
@@ -113,6 +125,7 @@ export const productSchema = z.object({
       })
     )
     .optional(),
+  variants: z.array(productVariantInputSchema).optional(),
 });
 
 export const stockAdjustmentSchema = z.object({

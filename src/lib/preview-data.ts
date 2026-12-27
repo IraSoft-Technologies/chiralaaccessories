@@ -18,6 +18,16 @@ export interface StorefrontProductDTO {
   category: { id: string; name: string; slug: string };
   imageUrl: string;
   images: { id: string; url: string; altText: string | null }[];
+  variants?: {
+    id: string;
+    sku: string;
+    label: string;
+    color: string | null;
+    size: string | null;
+    mrp: number | null;
+    regularPrice: number | null;
+    memberPrice: number | null;
+  }[];
   mrp: number;
   regularPrice: number;
   memberPrice: number;

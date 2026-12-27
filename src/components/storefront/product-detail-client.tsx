@@ -26,14 +26,23 @@ export function ProductDetailClient({ product }: { product: StorefrontProductDTO
   const router = useRouter();
   const { refreshCartCount, notify, customer } = useAppContext();
   const [selectedImg, setSelectedImg] = useState(0);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
+    product.variants?.[0]?.id ?? null
+  );
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
 
+  const selectedVariant =
+    product.variants?.find((v) => v.id === selectedVariantId) ?? null;
+
   const isOutOfStock = product.trackInventory && product.availableStock <= 0;
   const maxQty = product.trackInventory ? Math.max(1, product.availableStock) : 20;
-  const activePrice = product.flashPrice ?? product.regularPrice;
-  const offPct = discountPercent(product.mrp, activePrice);
-  const memberExtraSavings = Math.max(0, product.regularPrice - product.memberPrice);
+  const displayMrp = selectedVariant?.mrp ?? product.mrp;
+  const displayRegular = selectedVariant?.regularPrice ?? product.regularPrice;
+  const displayMember = selectedVariant?.memberPrice ?? product.memberPrice;
+  const activePrice = product.flashPrice ?? displayRegular;
+  const offPct = discountPercent(displayMrp, activePrice);
+  const memberExtraSavings = Math.max(0, displayRegular - displayMember);
 
   const addToCart = async (goToCheckout = false) => {
     setBusy(true);
@@ -41,7 +50,11 @@ export function ProductDetailClient({ product }: { product: StorefrontProductDTO
       const res = await fetch("/api/v1/cart/items", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id, quantity: qty }),
+        body: JSON.stringify({
+          productId: product.id,
+          variantId: selectedVariant?.id ?? null,
+          quantity: qty,
+        }),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -82,8 +95,10 @@ export function ProductDetailClient({ product }: { product: StorefrontProductDTO
     }
 
     const url = buildWhatsAppOrderUrl({
-      productName: product.name,
-      productCode: product.productCode,
+      productName: selectedVariant
+        ? `${product.name} (${selectedVariant.label})`
+        : product.name,
+      productCode: selectedVariant?.sku || product.productCode,
       quantity: qty,
       productUrl,
     });
@@ -172,7 +187,7 @@ export function ProductDetailClient({ product }: { product: StorefrontProductDTO
               ID: {product.productCode}
             </span>
             <span>•</span>
-            <span className="font-mono">SKU: {product.sku}</span>
+            <span className="font-mono">SKU: {selectedVariant?.sku || product.sku}</span>
           </div>
 
           <h1 className="font-display text-2xl sm:text-4xl font-bold text-[#142B4A] mt-2 leading-tight">
@@ -199,6 +214,41 @@ export function ProductDetailClient({ product }: { product: StorefrontProductDTO
           {product.brand && <Badge variant="muted">{product.brand}</Badge>}
         </div>
 
+        {/* Colour / Variant Selector */}
+        {product.variants && product.variants.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#142B4A]">
+              Colour / Option:{" "}
+              <span className="text-[#8B6722]">{selectedVariant?.label}</span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {product.variants.map((v) => {
+                const active = v.id === selectedVariant?.id;
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setSelectedVariantId(v.id)}
+                    className={`h-9 px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-all ${
+                      active
+                        ? "border-[#142B4A] bg-[#142B4A] text-white"
+                        : "border-slate-200 bg-white text-[#142B4A] hover:border-[#142B4A]"
+                    }`}
+                  >
+                    {v.color && (
+                      <span
+                        className="h-3.5 w-3.5 rounded-full border border-white/60 shadow-xs shrink-0"
+                        style={{ backgroundColor: v.color }}
+                      />
+                    )}
+                    <span>{v.label}{v.size ? ` (${v.size})` : ""}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Flash Sale Timer Banner */}
         {product.flashPrice !== null && product.flashSaleEndAt && (
           <div className="rounded-2xl bg-[#142B4A] p-4 flex flex-wrap items-center justify-between gap-3">
@@ -223,9 +273,9 @@ export function ProductDetailClient({ product }: { product: StorefrontProductDTO
             <span className="text-3xl font-extrabold text-[#142B4A]">
               {formatINR(activePrice)}
             </span>
-            {product.mrp > activePrice && (
+            {displayMrp > activePrice && (
               <span className="text-base text-slate-400 line-through">
-                MRP {formatINR(product.mrp)}
+                MRP {formatINR(displayMrp)}
               </span>
             )}
             {offPct > 0 && (
@@ -249,7 +299,7 @@ export function ProductDetailClient({ product }: { product: StorefrontProductDTO
             </div>
             <div className="text-right shrink-0">
               <p className="text-2xl font-extrabold text-[#142B4A]">
-                {formatINR(product.memberPrice)}
+                {formatINR(displayMember)}
               </p>
               <Link
                 href="/membership"

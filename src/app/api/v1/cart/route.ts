@@ -86,9 +86,10 @@ export async function GET() {
     const items = cart.items.map((item) => {
       const p = item.product;
       const v = item.variant;
-      const matchingFlash = p.flashSaleItems.find(
-        (fi) => (fi.variantId ?? "") === (item.variantId ?? "")
-      );
+      const matchingFlash =
+        p.flashSaleItems.find(
+          (fi) => (fi.variantId ?? "") === (item.variantId ?? "")
+        ) ?? p.flashSaleItems.find((fi) => !fi.variantId);
       const effective = calculateEffectivePrice({
         product: {
           mrp: Number(v?.mrp ?? p.mrp),

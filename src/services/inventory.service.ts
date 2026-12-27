@@ -100,16 +100,19 @@ export async function reserveStockTx(
     }
 
     // 2. Lock and reserve main catalogue inventory atomically
+    //    If a colour/size variant shares the product's main stock pool, fall back to variant_key = ''
+    let lockedVariantId: string | null = line.variantId ?? null;
     if (line.trackInventory) {
       const variantKey = line.variantId ?? "";
-      const invRows = await tx.$queryRaw<
+      let invRows = await tx.$queryRaw<
         {
           id: string;
           quantity_on_hand: number;
           quantity_reserved: number;
+          variant_id: string | null;
         }[]
       >`
-        SELECT id, quantity_on_hand, quantity_reserved
+        SELECT id, quantity_on_hand, quantity_reserved, variant_id
         FROM inventory
         WHERE product_id = ${line.productId}::uuid
           AND variant_key = ${variantKey}
@@ -117,12 +120,32 @@ export async function reserveStockTx(
         FOR UPDATE
       `;
 
+      if (!invRows[0] && variantKey !== "") {
+        invRows = await tx.$queryRaw<
+          {
+            id: string;
+            quantity_on_hand: number;
+            quantity_reserved: number;
+            variant_id: string | null;
+          }[]
+        >`
+          SELECT id, quantity_on_hand, quantity_reserved, variant_id
+          FROM inventory
+          WHERE product_id = ${line.productId}::uuid
+            AND variant_key = ''
+            AND location_id = ${params.locationId}::uuid
+          FOR UPDATE
+        `;
+      }
+
       const inv = invRows[0];
       if (!inv) {
         throw new InsufficientStockError(
           "Product inventory record not found for checkout."
         );
       }
+      lockedVariantId = inv.variant_id ?? null;
+
       const available = inv.quantity_on_hand - inv.quantity_reserved;
       if (available < line.quantity) {
         throw new InsufficientStockError(
@@ -139,7 +162,7 @@ export async function reserveStockTx(
       await tx.stockMovement.create({
         data: {
           productId: line.productId,
-          variantId: line.variantId ?? null,
+          variantId: lockedVariantId,
           locationId: params.locationId,
           movementType: "RESERVE",
           quantityDelta: 0,
@@ -155,7 +178,7 @@ export async function reserveStockTx(
       data: {
         orderId: params.orderId,
         productId: line.productId,
-        variantId: line.variantId ?? null,
+        variantId: lockedVariantId,
         locationId: params.locationId,
         flashSaleItemId: line.flashSaleItemId ?? null,
         quantity: line.quantity,

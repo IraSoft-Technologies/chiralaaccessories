@@ -11,7 +11,10 @@ import {
   reserveStockTx,
 } from "./inventory.service";
 import { calculateShippingQuote } from "./shipping.service";
-import { dispatchCustomerNotification } from "./notification.service";
+import {
+  dispatchCustomerNotification,
+  dispatchNotification,
+} from "./notification.service";
 
 export interface CreateOrderAddressInput {
   recipientName: string;
@@ -128,9 +131,10 @@ export async function createOrderFromLines(params: {
       throw new AppError("Selected product variant is unavailable.", 400, "VARIANT_UNAVAILABLE");
     }
 
-    const matchingFlash = product.flashSaleItems.find(
-      (fi) => (fi.variantId ?? "") === (line.variantId ?? "")
-    );
+    const matchingFlash =
+      product.flashSaleItems.find(
+        (fi) => (fi.variantId ?? "") === (line.variantId ?? "")
+      ) ?? product.flashSaleItems.find((fi) => !fi.variantId);
 
     const effective = calculateEffectivePrice({
       product: {
@@ -466,5 +470,58 @@ export async function createOrderFromLines(params: {
     templateParams: [customer.fullName, createdOrder.orderNumber, String(grandTotal)],
   });
 
-  return { order: createdOrder, payment: paymentRecord, paymentOrder, shippingQuote };
+  // Notify Admin WhatsApp when a customer places an order from the website
+  const businessDigits = env.NEXT_PUBLIC_BUSINESS_WHATSAPP_NUMBER.replace(/\D/g, "");
+  const itemsSummary = createdOrder.items
+    .map(
+      (i) =>
+        `• ${i.productNameSnapshot}${i.variantLabelSnapshot ? ` (${i.variantLabelSnapshot})` : ""} [${i.productCodeSnapshot}] × ${i.quantity} = ₹${Number(i.lineTotal)}`
+    )
+    .join("\n");
+  const addr = createdOrder.address;
+  const adminAlertBody = [
+    `🛍️ New Website Order: ${createdOrder.orderNumber}`,
+    `Customer: ${customer.fullName}`,
+    `Phone: ${addr?.mobileNumber || customer.mobileNumber || "N/A"}`,
+    ...(customer.email ? [`Email: ${customer.email}`] : []),
+    "",
+    "Items:",
+    itemsSummary,
+    "",
+    `Total: ₹${grandTotal} (${params.paymentMethod} • ${createdOrder.paymentStatus})`,
+    `Delivery: ${params.deliveryType}`,
+    ...(addr
+      ? [
+          `Address: ${addr.recipientName}, ${addr.line1}${addr.line2 ? `, ${addr.line2}` : ""}${addr.landmark ? ` (Near ${addr.landmark})` : ""}, ${addr.city}, ${addr.state} - ${addr.pincode}`,
+        ]
+      : []),
+    ...(params.customerNotes ? [`Note: ${params.customerNotes}`] : []),
+  ].join("\n");
+
+  const adminWhatsAppUrl = `https://wa.me/${businessDigits}?text=${encodeURIComponent(adminAlertBody)}`;
+
+  if (params.source === "WEBSITE" && businessDigits) {
+    await dispatchNotification({
+      customerId: null,
+      eventCode: "ADMIN_NEW_ORDER",
+      channel: "WHATSAPP",
+      recipient: businessDigits,
+      body: adminAlertBody,
+      templateName: "admin_new_order",
+      templateParams: [
+        createdOrder.orderNumber,
+        customer.fullName,
+        String(grandTotal),
+      ],
+      metadata: { orderId: createdOrder.id, orderNumber: createdOrder.orderNumber },
+    });
+  }
+
+  return {
+    order: createdOrder,
+    payment: paymentRecord,
+    paymentOrder,
+    shippingQuote,
+    adminWhatsAppUrl,
+  };
 }

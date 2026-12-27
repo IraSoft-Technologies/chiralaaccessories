@@ -19,7 +19,8 @@ export async function GET(
       where: { id },
       include: {
         category: true,
-        images: { orderBy: { displayOrder: "asc" } },
+        images: { orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }] },
+        variants: { orderBy: { createdAt: "asc" } },
         inventories: true,
         priceHistory: { orderBy: { createdAt: "desc" }, take: 20 },
       },
@@ -69,21 +70,71 @@ export async function PATCH(
       }
 
       if (parsed.images) {
+        const hasPrimary = parsed.images.some((x) => x.isPrimary);
         await tx.productImage.deleteMany({ where: { productId: id } });
-        await tx.productImage.createMany({
-          data: parsed.images.map((img, i) => ({
+        if (parsed.images.length > 0) {
+          await tx.productImage.createMany({
+            data: parsed.images.map((img, i) => ({
+              productId: id,
+              url: img.url,
+              altText: img.altText ?? parsed.name ?? existing.name,
+              isPrimary: hasPrimary ? img.isPrimary : i === 0,
+              displayOrder: img.displayOrder ?? i,
+            })),
+          });
+        }
+      }
+
+      if (parsed.variants) {
+        const keepIds: string[] = [];
+        for (const v of parsed.variants) {
+          if (v.id) {
+            keepIds.push(v.id);
+            await tx.productVariant.updateMany({
+              where: { id: v.id, productId: id },
+              data: {
+                sku: v.sku.toUpperCase(),
+                label: v.label,
+                color: v.color || null,
+                size: v.size || null,
+                mrp: v.mrp ?? null,
+                regularPrice: v.regularPrice ?? null,
+                memberPrice: v.memberPrice ?? null,
+                isActive: v.isActive ?? true,
+              },
+            });
+          } else {
+            const createdVariant = await tx.productVariant.create({
+              data: {
+                productId: id,
+                sku: v.sku.toUpperCase(),
+                label: v.label,
+                color: v.color || null,
+                size: v.size || null,
+                mrp: v.mrp ?? null,
+                regularPrice: v.regularPrice ?? null,
+                memberPrice: v.memberPrice ?? null,
+                isActive: v.isActive ?? true,
+              },
+            });
+            keepIds.push(createdVariant.id);
+          }
+        }
+        // Soft-deactivate omitted variants to preserve historical order FK integrity
+        await tx.productVariant.updateMany({
+          where: {
             productId: id,
-            url: img.url,
-            altText: img.altText ?? existing.name,
-            isPrimary: i === 0 ? true : img.isPrimary,
-            displayOrder: img.displayOrder ?? i,
-          })),
+            ...(keepIds.length > 0 ? { id: { notIn: keepIds } } : {}),
+          },
+          data: { isActive: false },
         });
       }
 
       return tx.product.update({
         where: { id },
         data: {
+          ...(parsed.productCode ? { productCode: parsed.productCode.toUpperCase() } : {}),
+          ...(parsed.sku ? { sku: parsed.sku.toUpperCase() } : {}),
           ...(parsed.name ? { name: parsed.name } : {}),
           ...(parsed.categoryId ? { categoryId: parsed.categoryId } : {}),
           ...(parsed.shortDescription !== undefined
@@ -123,7 +174,11 @@ export async function PATCH(
             ? { isNewArrival: parsed.isNewArrival }
             : {}),
         },
-        include: { images: true, category: true },
+        include: {
+          images: { orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }] },
+          variants: { where: { isActive: true }, orderBy: { createdAt: "asc" } },
+          category: true,
+        },
       });
     });
 

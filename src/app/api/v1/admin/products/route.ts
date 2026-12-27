@@ -41,6 +41,7 @@ export async function GET(req: Request) {
         include: {
           category: { select: { id: true, name: true, slug: true } },
           images: { orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }] },
+          variants: { where: { isActive: true }, orderBy: { createdAt: "asc" } },
           inventories: {
             select: { quantityOnHand: true, quantityReserved: true, reorderLevel: true },
           },
@@ -95,16 +96,33 @@ export async function POST(req: Request) {
           metaDescription: parsed.metaDescription ?? null,
           images: parsed.images?.length
             ? {
-                create: parsed.images.map((img, i) => ({
-                  url: img.url,
-                  altText: img.altText ?? parsed.name,
-                  isPrimary: i === 0 ? true : img.isPrimary,
-                  displayOrder: img.displayOrder ?? i,
+                create: parsed.images.map((img, i) => {
+                  const hasPrimary = parsed.images!.some((x) => x.isPrimary);
+                  return {
+                    url: img.url,
+                    altText: img.altText ?? parsed.name,
+                    isPrimary: hasPrimary ? img.isPrimary : i === 0,
+                    displayOrder: img.displayOrder ?? i,
+                  };
+                }),
+              }
+            : undefined,
+          variants: parsed.variants?.length
+            ? {
+                create: parsed.variants.map((v) => ({
+                  sku: v.sku.toUpperCase(),
+                  label: v.label,
+                  color: v.color || null,
+                  size: v.size || null,
+                  mrp: v.mrp ?? null,
+                  regularPrice: v.regularPrice ?? null,
+                  memberPrice: v.memberPrice ?? null,
+                  isActive: v.isActive ?? true,
                 })),
               }
             : undefined,
         },
-        include: { images: true, category: true },
+        include: { images: true, variants: true, category: true },
       });
 
       await tx.inventory.create({

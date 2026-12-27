@@ -19,7 +19,12 @@ interface OrderSummary {
   grandTotal: string | number;
   createdAt: string;
   items: { id: string; productNameSnapshot: string; quantity: number }[];
-  shipment?: { awbNumber?: string | null; courierName?: string | null; trackingUrl?: string | null } | null;
+  shipment?: {
+    awbNumber?: string | null;
+    courierName?: string | null;
+    trackingUrl?: string | null;
+    lrPhotoUrl?: string | null;
+  } | null;
 }
 
 export default function AccountPage() {
@@ -147,9 +152,34 @@ export default function AccountPage() {
                           {formatISTDate(o.createdAt)} • {o.items.length} item(s) • {o.paymentMethod}
                         </p>
                         {o.shipment?.awbNumber && (
-                          <p className="text-xs text-emerald-700 font-semibold">
-                            AWB: {o.shipment.awbNumber} ({o.shipment.courierName})
-                          </p>
+                          <div className="pt-1 space-y-1.5">
+                            <p className="text-xs text-emerald-700 font-semibold">
+                              {o.shipment.courierName || "Courier"} • Tracking / LR:{" "}
+                              <span className="font-mono">{o.shipment.awbNumber}</span>
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                              {o.shipment.trackingUrl && (
+                                <a
+                                  href={o.shipment.trackingUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1 rounded-lg bg-[#142B4A] text-white text-[11px] font-bold hover:bg-[#1E3E69]"
+                                >
+                                  Track Shipment ↗
+                                </a>
+                              )}
+                              {o.shipment.lrPhotoUrl && (
+                                <a
+                                  href={o.shipment.lrPhotoUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1 rounded-lg bg-[#D6AD62]/20 text-[#8B6722] border border-[#D6AD62]/50 text-[11px] font-bold hover:bg-[#D6AD62]/30"
+                                >
+                                  View LR Copy ↗
+                                </a>
+                              )}
+                            </div>
+                          </div>
                         )}
                       </div>
                       <div className="flex items-center gap-3">
