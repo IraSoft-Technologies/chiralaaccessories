@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL || "https://chiralaaccessories.in";
+    process.env.NEXT_PUBLIC_APP_URL || "https://srichiralaaccessories.in";
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [

@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // Enable standalone output only for Docker/VPS builds; leave unset for Netlify OpenNext
+  ...(process.env.NEXT_OUTPUT_STANDALONE === "true"
+    ? { output: "standalone" as const }
+    : {}),
   poweredByHeader: false,
   reactStrictMode: true,
   images: {

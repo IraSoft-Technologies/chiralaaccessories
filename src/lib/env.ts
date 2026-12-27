@@ -83,7 +83,7 @@ const serverEnvSchema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
-  SMTP_FROM: z.string().default("Chirala Accessories <no-reply@chiralaaccessories.in>"),
+  SMTP_FROM: z.string().default("Chirala Accessories <no-reply@srichiralaaccessories.in>"),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

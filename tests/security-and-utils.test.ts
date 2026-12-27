@@ -69,7 +69,7 @@ describe("Security, Auth, Crypto & Utility Guarantees", () => {
       productName: "Premium Handbag",
       productCode: "CA-HB-001",
       quantity: 2,
-      productUrl: "https://chiralaaccessories.in/products/premium-handbag",
+      productUrl: "https://srichiralaaccessories.in/products/premium-handbag",
     });
     expect(url.startsWith("https://wa.me/919876543210?text=")).toBe(true);
     const decoded = decodeURIComponent(url.split("text=")[1] || "");

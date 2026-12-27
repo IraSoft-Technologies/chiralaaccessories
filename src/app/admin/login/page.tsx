@@ -59,7 +59,7 @@ export default function AdminLoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@chiralaaccessories.in"
+              placeholder="admin@srichiralaaccessories.in"
             />
           </div>
           <div>

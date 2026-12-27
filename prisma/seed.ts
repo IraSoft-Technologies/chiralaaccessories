@@ -78,7 +78,7 @@ async function main() {
 
   // 3. Initial Super Admin
   const adminEmail =
-    process.env.SEED_SUPER_ADMIN_EMAIL || "admin@chiralaaccessories.in";
+    process.env.SEED_SUPER_ADMIN_EMAIL || "admin@srichiralaaccessories.in";
   const adminPassword =
     process.env.SEED_SUPER_ADMIN_PASSWORD || "ChangeMe@Strong2026!";
   const adminName = process.env.SEED_SUPER_ADMIN_NAME || "Chirala Super Admin";
