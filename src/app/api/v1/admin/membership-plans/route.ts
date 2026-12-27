@@ -88,7 +88,7 @@ export async function PATCH(req: Request) {
       action: "MEMBERSHIP_PLAN_UPDATED",
       entityType: "MembershipPlan",
       entityId: id,
-      summary: `Updated membership plan ${plan.name}`,
+      summary: `Updated membership plan ${plan.name} (₹${Number(plan.fee)} / ${plan.validityDays}d, active=${plan.isActive})`,
     });
     return ok({ plan });
   } catch (err) {
