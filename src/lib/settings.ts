@@ -1,6 +1,21 @@
 import { z } from "zod";
 import { SITE_SETTING_KEYS } from "./constants";
 
+export function normalizeSafeHttpUrl(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    return "";
+  } catch {
+    return "";
+  }
+}
+
 export interface SettingsSectionMeta {
   key: string;
   label: string;
@@ -39,6 +54,16 @@ export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
       name: z.string().trim().min(2).max(120),
       owner: z.string().trim().max(100),
       developer: z.string().trim().max(100),
+      developerWebsiteUrl: z
+        .string()
+        .trim()
+        .max(300)
+        .refine(
+          (val) => !val || Boolean(normalizeSafeHttpUrl(val)),
+          "Developer Website URL must be a valid http:// or https:// URL"
+        )
+        .optional()
+        .default(""),
       phone: z.string().trim().max(30),
       whatsappNumber: z.string().trim().max(20),
       email: z.string().trim().email(),
@@ -49,6 +74,7 @@ export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
       name: "Chirala Accessories",
       owner: "Mithil",
       developer: "IraSoft Technologies",
+      developerWebsiteUrl: "",
       phone: "+91 63003 08778",
       whatsappNumber: "916300308778",
       email: "valivetimithil@gmail.com",

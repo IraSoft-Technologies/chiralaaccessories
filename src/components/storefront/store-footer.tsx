@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MapPin, Phone, Mail, MessageCircle, ShieldCheck } from "lucide-react";
 import { BrandLogo } from "./brand-logo";
 import { NewsletterForm } from "./newsletter-form";
+import { DeveloperCredit } from "./developer-credit";
 
 export function StoreFooter() {
   const waNumber = (
@@ -111,7 +112,7 @@ export function StoreFooter() {
           <p>© {new Date().getFullYear()} Chirala Accessories. All rights reserved.</p>
           <p>
             Engineered &amp; architected by{" "}
-            <span className="font-semibold text-[#D6AD62]">IraSoft Technologies</span>
+            <DeveloperCredit className="font-semibold text-[#D6AD62] hover:text-[#E8C984]" />
           </p>
         </div>
       </div>

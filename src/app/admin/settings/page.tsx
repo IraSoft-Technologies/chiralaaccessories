@@ -6,6 +6,7 @@ import { formatISTDateTime } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { useAppContext } from "@/components/providers/app-providers";
+import { BUSINESS_INFO_UPDATED_EVENT } from "@/components/storefront/developer-credit";
 
 interface SettingsSectionDTO {
   key: string;
@@ -27,6 +28,7 @@ interface TemplateRow {
 }
 
 function humanizeKey(k: string): string {
+  if (k === "developerWebsiteUrl") return "Developer Website Link";
   return k
     .replace(/([A-Z])/g, " $1")
     .replace(/_/g, " ")
@@ -97,6 +99,9 @@ export default function AdminSettingsPage() {
             : s
         )
       );
+      if (activeSection.key === "business_info") {
+        window.dispatchEvent(new Event(BUSINESS_INFO_UPDATED_EVENT));
+      }
     } finally {
       setSaving(false);
     }
@@ -249,6 +254,12 @@ export default function AdminSettingsPage() {
                         />
                       ) : (
                         <Input
+                          type={field === "developerWebsiteUrl" ? "url" : "text"}
+                          placeholder={
+                            field === "developerWebsiteUrl"
+                              ? "https://your-developer-website.com"
+                              : undefined
+                          }
                           value={strVal}
                           onChange={(e) => setDraft((d) => ({ ...d, [field]: e.target.value }))}
                         />

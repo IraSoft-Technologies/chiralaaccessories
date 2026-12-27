@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/storefront/brand-logo";
+import { DeveloperCredit } from "@/components/storefront/developer-credit";
 
 export interface AdminIdentity {
   id: string;
@@ -221,7 +222,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </h1>
             </div>
             <span className="hidden sm:inline text-xs text-[#5C6777]">
-              Built by <strong className="text-[#142B4A]">IraSoft Technologies</strong>
+              Built by{" "}
+              <DeveloperCredit className="font-bold text-[#142B4A] hover:text-[#B58B3F]" />
             </span>
           </header>
 

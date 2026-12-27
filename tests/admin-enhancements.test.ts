@@ -9,6 +9,7 @@ import {
 import {
   SETTINGS_SECTIONS,
   formatCourierTrackingUrl,
+  normalizeSafeHttpUrl,
 } from "../src/lib/settings";
 import { toCsv } from "../src/lib/csv";
 import { calculateCouponDiscount } from "../src/services/pricing.service";
@@ -51,6 +52,19 @@ describe("Enterprise Admin Panel Enhancements", () => {
       ...customerPolicy.defaults,
       autoResubscribeAllowed: true,
     }).success).toBe(false);
+
+    const businessInfo = SETTINGS_SECTIONS.find((s) => s.key === "business_info")!;
+    expect(businessInfo.schema.safeParse({
+      ...businessInfo.defaults,
+      developerWebsiteUrl: "https://irasoft.example",
+    }).success).toBe(true);
+    expect(businessInfo.schema.safeParse({
+      ...businessInfo.defaults,
+      developerWebsiteUrl: "javascript:alert(1)",
+    }).success).toBe(false);
+    expect(normalizeSafeHttpUrl("https://irasoft.example/about")).toBe("https://irasoft.example/about");
+    expect(normalizeSafeHttpUrl("javascript:alert(1)")).toBe("");
+    expect(normalizeSafeHttpUrl("")).toBe("");
   });
 
   it("builds safe courier tracking URLs from templates", () => {
