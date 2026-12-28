@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ShoppingBag, MessageCircle, Crown, Zap } from "lucide-react";
 import type { StorefrontProductDTO } from "@/lib/preview-data";
+import { canOptimizeImage } from "@/lib/image-utils";
 import { buildWhatsAppOrderUrl, discountPercent, formatINR } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { useAppContext } from "@/components/providers/app-providers";
@@ -66,11 +68,13 @@ export function ProductCard({ product }: { product: StorefrontProductDTO }) {
         href={`/products/${product.slug}`}
         className="relative aspect-square w-full bg-[#F3F5F8] overflow-hidden block"
       >
-        <img
+        <Image
           src={product.imageUrl}
           alt={product.name}
-          loading="lazy"
-          className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+          unoptimized={!canOptimizeImage(product.imageUrl)}
+          className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
         />
 
         {/* Top Badges */}

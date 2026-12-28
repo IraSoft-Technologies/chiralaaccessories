@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Zap } from "lucide-react";
 import { getHomepageData } from "@/services/catalogue.service";
@@ -8,7 +9,7 @@ import { ProductCard } from "@/components/storefront/product-card";
 import { CountdownTimer } from "@/components/storefront/countdown-timer";
 import { Badge } from "@/components/ui/badge";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 
 export const metadata = {
   title: "Flash Sales & Daily Drops",
@@ -25,11 +26,14 @@ export default async function FlashSalesPage() {
       <StoreHeader />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-        <div className="relative rounded-3xl overflow-hidden bg-[#142B4A] shadow-lg">
-          <img
+        <div className="relative rounded-3xl overflow-hidden bg-[#142B4A] shadow-lg min-h-56 sm:h-64">
+          <Image
             src="/images/flash-sale-banner.jpg"
             alt="Flash Sales"
-            className="w-full h-56 sm:h-64 object-cover"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0D1E35]/95 via-[#142B4A]/80 to-transparent p-6 sm:p-12 flex flex-col justify-center gap-3">
             <Badge variant="goldSolid" className="self-start">

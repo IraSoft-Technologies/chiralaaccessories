@@ -22,11 +22,16 @@ export async function GET(req: Request) {
     const total = result.products.length;
     const paginated = result.products.slice((page - 1) * limit, page * limit);
 
-    return ok(
+    const res = ok(
       { products: paginated, isPreviewMode: result.isPreviewMode },
       200,
       { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) }
     );
+    res.headers.set(
+      "Cache-Control",
+      "public, max-age=0, s-maxage=30, stale-while-revalidate=120"
+    );
+    return res;
   } catch (err) {
     return handleApiError(err);
   }

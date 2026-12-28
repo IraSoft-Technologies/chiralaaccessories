@@ -65,7 +65,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   const refreshCartCount = useCallback(async () => {
     try {
-      const res = await fetch("/api/v1/cart", { cache: "no-store" });
+      const res = await fetch("/api/v1/cart?summary=1", { cache: "no-store" });
       if (res.ok) {
         const json = await res.json();
         setCartCount(Number(json.data?.itemCount ?? 0));

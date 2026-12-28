@@ -1,5 +1,7 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { canOptimizeImage } from "@/lib/image-utils";
 import {
   ArrowRight,
   Crown,
@@ -19,7 +21,7 @@ import { CountdownTimer } from "@/components/storefront/countdown-timer";
 import { Badge } from "@/components/ui/badge";
 import { formatINR } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function HomePage() {
   const data = await getHomepageData();
@@ -39,10 +41,14 @@ export default async function HomePage() {
         {/* Hero Banner */}
         <section className="relative overflow-hidden bg-[#142B4A]">
           <div className="absolute inset-0">
-            <img
+            <Image
               src={hero?.imageUrl || "/images/hero-banner.jpg"}
               alt={hero?.title || "Chirala Accessories"}
-              className="h-full w-full object-cover object-center opacity-90"
+              fill
+              priority
+              sizes="100vw"
+              unoptimized={!canOptimizeImage(hero?.imageUrl || "/images/hero-banner.jpg")}
+              className="object-cover object-center opacity-90"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-[#0D1E35]/95 via-[#142B4A]/80 to-[#142B4A]/20" />
           </div>
@@ -152,11 +158,14 @@ export default async function HomePage() {
                 href={`/products?category=${encodeURIComponent(cat.slug)}`}
                 className="group rounded-2xl border border-slate-200/80 bg-white p-3 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(20,43,74,0.08)]"
               >
-                <div className="aspect-square rounded-xl bg-[#F3F5F8] overflow-hidden mb-3">
-                  <img
+                <div className="relative aspect-square rounded-xl bg-[#F3F5F8] overflow-hidden mb-3">
+                  <Image
                     src={cat.imageUrl || "/images/handbag-tan.jpg"}
                     alt={cat.name}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                    unoptimized={!canOptimizeImage(cat.imageUrl || "/images/handbag-tan.jpg")}
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
                 <p className="text-sm font-bold text-[#142B4A] line-clamp-1">
@@ -174,11 +183,14 @@ export default async function HomePage() {
         {data.flashProducts.length > 0 && (
           <section className="bg-[#142B4A] py-14 sm:py-16 relative overflow-hidden">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="rounded-3xl overflow-hidden relative mb-8 border border-[#D6AD62]/30">
-                <img
+              <div className="rounded-3xl overflow-hidden relative mb-8 border border-[#D6AD62]/30 min-h-48 sm:h-52">
+                <Image
                   src={flashBanner?.imageUrl || "/images/flash-sale-banner.jpg"}
                   alt="Flash Sale Banner"
-                  className="w-full h-44 sm:h-52 object-cover"
+                  fill
+                  sizes="100vw"
+                  unoptimized={!canOptimizeImage(flashBanner?.imageUrl || "/images/flash-sale-banner.jpg")}
+                  className="object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-[#0D1E35]/95 via-[#142B4A]/80 to-transparent flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-10">
                   <div className="space-y-2 max-w-lg">

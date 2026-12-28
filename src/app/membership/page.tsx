@@ -6,7 +6,7 @@ import { StoreFooter } from "@/components/storefront/store-footer";
 import { MembershipClient } from "@/components/storefront/membership-client";
 import { Badge } from "@/components/ui/badge";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata = {
   title: "Membership Plans & Member Pricing",

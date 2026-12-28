@@ -9,7 +9,7 @@ import { StoreFooter } from "@/components/storefront/store-footer";
 import { ProductDetailClient } from "@/components/storefront/product-detail-client";
 import { ProductCard } from "@/components/storefront/product-card";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 
 export async function generateMetadata({
   params,

@@ -5,7 +5,8 @@ import { SETTINGS_SECTION_MAP, normalizeSafeHttpUrl } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
+  const forceFresh = new URL(req.url).searchParams.has("_t");
   const businessDefaults = (SETTINGS_SECTION_MAP.get(SITE_SETTING_KEYS.BUSINESS_INFO)
     ?.defaults ?? {}) as Record<string, unknown>;
 
@@ -38,6 +39,12 @@ export async function GET() {
         developerWebsiteUrl: normalizeSafeHttpUrl(merged.developerWebsiteUrl),
       },
     },
-    { headers: { "Cache-Control": "no-store" } }
+    {
+      headers: {
+        "Cache-Control": forceFresh
+          ? "no-store"
+          : "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+      },
+    }
   );
 }

@@ -7,8 +7,9 @@ import {
   calculateEffectivePrice,
 } from "@/services/pricing.service";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const summaryOnly = new URL(req.url).searchParams.get("summary") === "1";
     const customer = await getCurrentCustomer();
     const guestToken = customer ? null : await getGuestCartToken();
 
@@ -21,6 +22,24 @@ export async function GET() {
         totalSavings: 0,
         itemCount: 0,
         isMember: false,
+      });
+    }
+
+    if (summaryOnly) {
+      const cartSummary = await prisma.cart.findFirst({
+        where: customer ? { customerId: customer.id } : { guestToken: guestToken! },
+        select: { id: true },
+      });
+      if (!cartSummary) {
+        return ok({ itemCount: 0, isMember: Boolean(customer?.activeMembership) });
+      }
+      const agg = await prisma.cartItem.aggregate({
+        where: { cartId: cartSummary.id },
+        _sum: { quantity: true },
+      });
+      return ok({
+        itemCount: agg._sum.quantity ?? 0,
+        isMember: Boolean(customer?.activeMembership),
       });
     }
 

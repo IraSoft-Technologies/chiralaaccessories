@@ -22,7 +22,8 @@ async function fetchDeveloperInfo(force = false): Promise<DeveloperInfo> {
   if (!force && cachedInfo) return cachedInfo;
   if (!force && inflightRequest) return inflightRequest;
 
-  inflightRequest = fetch("/api/v1/store-info", { cache: "no-store" })
+  const url = force ? `/api/v1/store-info?_t=${Date.now()}` : "/api/v1/store-info";
+  inflightRequest = fetch(url, force ? { cache: "no-store" } : undefined)
     .then(async (res) => {
       if (!res.ok) return cachedInfo ?? DEFAULT_INFO;
       const json = await res.json();

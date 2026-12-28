@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 
 export function BrandLogo({
@@ -23,9 +24,12 @@ export function BrandLogo({
           isLight ? "border-[#D6AD62]/70" : "border-[#D6AD62]/50"
         }`}
       >
-        <img
+        <Image
           src="/images/chirala-elephant-mark.png"
           alt="Chirala Accessories logo"
+          width={56}
+          height={56}
+          sizes="56px"
           className="h-full w-full object-contain"
         />
       </div>

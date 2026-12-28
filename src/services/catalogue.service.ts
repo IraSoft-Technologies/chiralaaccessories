@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { prisma, isDatabaseConnectionError } from "@/lib/prisma";
 import {
   PREVIEW_BANNERS,
@@ -397,7 +398,7 @@ export async function getCatalogProducts(filters: {
   }
 }
 
-export async function getProductBySlug(slug: string): Promise<{
+export const getProductBySlug = cache(async function getProductBySlug(slug: string): Promise<{
   isPreviewMode: boolean;
   product: StorefrontProductDTO | null;
   related: StorefrontProductDTO[];
@@ -470,7 +471,7 @@ export async function getProductBySlug(slug: string): Promise<{
       : [];
     return { isPreviewMode: true, product: found, related };
   }
-}
+});
 
 export async function getMembershipPlansPublic(): Promise<{
   isPreviewMode: boolean;
