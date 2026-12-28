@@ -13,6 +13,7 @@ import {
 } from "../src/lib/settings";
 import { toCsv } from "../src/lib/csv";
 import { calculateCouponDiscount } from "../src/services/pricing.service";
+import { productSchema } from "../src/lib/validators";
 
 describe("Enterprise Admin Panel Enhancements", () => {
   it("defines all 7 required staff roles with accurate RBAC permissions", () => {
@@ -115,5 +116,20 @@ describe("Enterprise Admin Panel Enhancements", () => {
       isMember: false,
     });
     expect(res2.eligible).toBe(false);
+  });
+
+  it("supports per-product COD vs Prepaid Only validation", () => {
+    const base = {
+      productCode: "CA-TEST-1",
+      sku: "CA-TEST-1-SKU",
+      categoryId: "00000000-0000-0000-0000-000000000001",
+      name: "Test Product",
+      description: "Sample product description",
+      mrp: 999,
+      regularPrice: 799,
+      memberPrice: 699,
+    };
+    expect(productSchema.parse(base).codEligible).toBe(true);
+    expect(productSchema.parse({ ...base, codEligible: false }).codEligible).toBe(false);
   });
 });

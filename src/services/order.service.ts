@@ -260,6 +260,22 @@ export async function createOrderFromLines(params: {
     couponDiscount = check.discount;
   }
 
+  // Per-product COD eligibility check (cannot be bypassed from frontend)
+  const prepaidOnlyProducts = Array.from(
+    new Set(
+      computedItems
+        .filter((i) => !productMap.get(i.productId)?.codEligible)
+        .map((i) => i.productNameSnapshot)
+    )
+  );
+  if (params.paymentMethod === "COD" && prepaidOnlyProducts.length > 0) {
+    throw new AppError(
+      `Cash on Delivery is not available for: ${prepaidOnlyProducts.join(", ")}. Please choose a prepaid payment method (UPI / Razorpay).`,
+      400,
+      "COD_NOT_ELIGIBLE_FOR_PRODUCT"
+    );
+  }
+
   // Shipping charge calculation
   const shippingQuote = await calculateShippingQuote({
     pincode: params.address.pincode,

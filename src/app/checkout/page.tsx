@@ -45,6 +45,8 @@ export default function CheckoutPage() {
   >("COD");
   const [manualUtr, setManualUtr] = useState("");
   const [subtotal, setSubtotal] = useState(0);
+  const [codAllowed, setCodAllowed] = useState(true);
+  const [codBlockedItems, setCodBlockedItems] = useState<string[]>([]);
   const [shippingQuote, setShippingQuote] = useState<{
     serviceable: boolean;
     totalCharge: number;
@@ -62,7 +64,15 @@ export default function CheckoutPage() {
   useEffect(() => {
     fetch("/api/v1/cart", { cache: "no-store" })
       .then((r) => r.json())
-      .then((j) => setSubtotal(Number(j.data?.estimatedTotal ?? 0)))
+      .then((j) => {
+        setSubtotal(Number(j.data?.estimatedTotal ?? 0));
+        const allowed = j.data?.codAllowed !== false;
+        setCodAllowed(allowed);
+        setCodBlockedItems(Array.isArray(j.data?.codBlockedItems) ? j.data.codBlockedItems : []);
+        if (!allowed) {
+          setPaymentMethod((prev) => (prev === "COD" ? "MANUAL_UPI" : prev));
+        }
+      })
       .catch(() => {});
 
     if (customer) {
@@ -391,35 +401,49 @@ export default function CheckoutPage() {
                 <ShieldCheck className="h-4.5 w-4.5 text-[#B58B3F]" />
                 3. Payment Method
               </h2>
+              {!codAllowed && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+                  <strong>Prepaid Only Order:</strong> Cash on Delivery is not available for{" "}
+                  <span className="font-semibold">{codBlockedItems.join(", ")}</span>. Please pay using UPI or Razorpay.
+                </div>
+              )}
               <div className="grid sm:grid-cols-2 gap-3">
                 {[
-                  { value: "COD" as const, title: "Cash on Delivery", desc: "Pay cash upon delivery" },
+                  { value: "COD" as const, title: "Cash on Delivery", desc: codAllowed ? "Pay cash upon delivery" : "Disabled for prepaid-only item(s)" },
                   { value: "MANUAL_UPI" as const, title: "Direct UPI (Verify UTR)", desc: "Transfer & submit reference" },
                   { value: "RAZORPAY_UPI" as const, title: "UPI via Razorpay", desc: "Instant verified UPI" },
                   { value: "RAZORPAY" as const, title: "Razorpay Online", desc: "Cards, NetBanking, Wallets" },
-                ].map((opt) => (
-                  <label
-                    key={opt.value}
-                    className={`rounded-xl border p-3.5 cursor-pointer ${
-                      paymentMethod === opt.value
-                        ? "border-[#142B4A] bg-[#F3F5F8]"
-                        : "border-slate-200"
-                    }`}
-                  >
-                    <div className="flex items-start gap-2.5">
-                      <input
-                        type="radio"
-                        checked={paymentMethod === opt.value}
-                        onChange={() => setPaymentMethod(opt.value)}
-                        className="mt-0.5 accent-[#142B4A]"
-                      />
-                      <div>
-                        <p className="text-sm font-bold text-[#142B4A]">{opt.title}</p>
-                        <p className="text-xs text-[#5C6777]">{opt.desc}</p>
+                ].map((opt) => {
+                  const disabled = opt.value === "COD" && !codAllowed;
+                  return (
+                    <label
+                      key={opt.value}
+                      className={`rounded-xl border p-3.5 ${
+                        disabled
+                          ? "border-slate-200 bg-slate-50 opacity-55 cursor-not-allowed"
+                          : paymentMethod === opt.value
+                            ? "border-[#142B4A] bg-[#F3F5F8] cursor-pointer"
+                            : "border-slate-200 cursor-pointer"
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <input
+                          type="radio"
+                          disabled={disabled}
+                          checked={paymentMethod === opt.value}
+                          onChange={() => {
+                            if (!disabled) setPaymentMethod(opt.value);
+                          }}
+                          className="mt-0.5 accent-[#142B4A]"
+                        />
+                        <div>
+                          <p className="text-sm font-bold text-[#142B4A]">{opt.title}</p>
+                          <p className="text-xs text-[#5C6777]">{opt.desc}</p>
+                        </div>
                       </div>
-                    </div>
-                  </label>
-                ))}
+                    </label>
+                  );
+                })}
               </div>
 
               {paymentMethod === "MANUAL_UPI" && (

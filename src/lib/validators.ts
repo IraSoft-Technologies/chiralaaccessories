@@ -107,6 +107,7 @@ export const productSchema = z.object({
   weightGrams: z.coerce.number().int().positive().max(100_000).optional().nullable(),
   gstRatePercent: z.coerce.number().min(0).max(28).default(0),
   trackInventory: z.boolean().default(true),
+  codEligible: z.boolean().default(true),
   initialStock: z.coerce.number().int().min(0).default(0),
   reorderLevel: z.coerce.number().int().min(0).default(5),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).default("DRAFT"),

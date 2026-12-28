@@ -163,6 +163,9 @@ export async function PATCH(
           ...(parsed.trackInventory !== undefined
             ? { trackInventory: parsed.trackInventory }
             : {}),
+          ...(parsed.codEligible !== undefined
+            ? { codEligible: parsed.codEligible }
+            : {}),
           ...(parsed.status ? { status: parsed.status } : {}),
           ...(parsed.isFeatured !== undefined
             ? { isFeatured: parsed.isFeatured }
@@ -196,6 +199,7 @@ export async function PATCH(
       afterJson: {
         regularPrice: Number(updated.regularPrice),
         memberPrice: Number(updated.memberPrice),
+        codEligible: updated.codEligible,
         status: updated.status,
       },
     });

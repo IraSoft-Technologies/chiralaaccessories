@@ -212,6 +212,11 @@ export function ProductDetailClient({ product }: { product: StorefrontProductDTO
             </Badge>
           )}
           {product.brand && <Badge variant="muted">{product.brand}</Badge>}
+          {product.codEligible === false ? (
+            <Badge variant="warning">Prepaid Only (No COD)</Badge>
+          ) : (
+            <Badge variant="muted">COD Available</Badge>
+          )}
         </div>
 
         {/* Colour / Variant Selector */}
@@ -426,7 +431,11 @@ export function ProductDetailClient({ product }: { product: StorefrontProductDTO
             </div>
             <div className="rounded-xl border border-slate-200 p-3 flex items-center gap-2.5 text-xs text-[#202936]">
               <ShieldCheck className="h-4 w-4 text-[#B58B3F] shrink-0" />
-              <span>Secure Razorpay, UPI &amp; COD payments</span>
+              <span>
+                {product.codEligible === false
+                  ? "Prepaid only: Razorpay & UPI payments"
+                  : "Secure Razorpay, UPI & COD payments"}
+              </span>
             </div>
           </div>
         </div>

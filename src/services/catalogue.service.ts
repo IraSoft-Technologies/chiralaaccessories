@@ -27,6 +27,7 @@ function mapProductToDTO(
     regularPrice: unknown;
     memberPrice: unknown;
     trackInventory: boolean;
+    codEligible?: boolean;
     isFeatured: boolean;
     isBestSeller: boolean;
     isNewArrival: boolean;
@@ -141,6 +142,7 @@ function mapProductToDTO(
     flashRemainingQty: pricing.flashRemainingQty,
     availableStock,
     trackInventory: p.trackInventory,
+    codEligible: p.codEligible ?? true,
     reorderLevel,
     isFeatured: p.isFeatured,
     isBestSeller: p.isBestSeller,

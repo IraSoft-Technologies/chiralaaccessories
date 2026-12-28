@@ -88,6 +88,7 @@ export async function POST(req: Request) {
           weightGrams: parsed.weightGrams ?? null,
           gstRatePercent: parsed.gstRatePercent,
           trackInventory: parsed.trackInventory,
+          codEligible: parsed.codEligible,
           status: parsed.status,
           isFeatured: parsed.isFeatured,
           isBestSeller: parsed.isBestSeller,

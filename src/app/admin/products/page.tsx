@@ -30,6 +30,7 @@ interface AdminProduct {
   sku: string;
   name: string;
   status: string;
+  codEligible?: boolean;
   mrp: string | number;
   regularPrice: string | number;
   memberPrice: string | number;
@@ -52,6 +53,7 @@ const emptyForm = (categoryId = "") => ({
   memberPrice: "",
   initialStock: "10",
   reorderLevel: "5",
+  codEligible: true,
   status: "PUBLISHED",
   isFeatured: false,
   isBestSeller: false,
@@ -136,6 +138,7 @@ export default function AdminProductsPage() {
         memberPrice: String(Number(p.memberPrice)),
         initialStock: "0",
         reorderLevel: String(p.inventories?.[0]?.reorderLevel ?? 5),
+        codEligible: p.codEligible !== false,
         status: p.status || "PUBLISHED",
         isFeatured: Boolean(p.isFeatured),
         isBestSeller: Boolean(p.isBestSeller),
@@ -425,6 +428,16 @@ export default function AdminProductsPage() {
                         <span className="font-bold text-[#142B4A] block">{p.name}</span>
                         <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-[#5C6777]">
                           <span>{p.images.length} img{p.images.length === 1 ? "" : "s"}</span>
+                          <span>•</span>
+                          <span
+                            className={
+                              p.codEligible === false
+                                ? "font-bold text-amber-700"
+                                : "font-semibold text-emerald-700"
+                            }
+                          >
+                            {p.codEligible === false ? "Prepaid Only" : "COD Eligible"}
+                          </span>
                           {activeVariants.length > 0 && (
                             <span className="inline-flex items-center gap-1">
                               • {activeVariants.length} colour{activeVariants.length === 1 ? "" : "s"}:
@@ -546,6 +559,21 @@ export default function AdminProductsPage() {
                       <option value="PUBLISHED">PUBLISHED</option>
                       <option value="DRAFT">DRAFT</option>
                       <option value="ARCHIVED">ARCHIVED</option>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Payment Mode (COD / Prepaid)</Label>
+                    <Select
+                      value={form.codEligible ? "COD_AND_PREPAID" : "PREPAID_ONLY"}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          codEligible: e.target.value === "COD_AND_PREPAID",
+                        })
+                      }
+                    >
+                      <option value="COD_AND_PREPAID">COD &amp; Prepaid Eligible</option>
+                      <option value="PREPAID_ONLY">Prepaid Only (No COD)</option>
                     </Select>
                   </div>
                   <div>

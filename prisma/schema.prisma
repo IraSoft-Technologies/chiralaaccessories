@@ -481,6 +481,7 @@ model Product {
   weightGrams      Int?          @map("weight_grams")
   gstRatePercent   Decimal       @default(0) @map("gst_rate_percent") @db.Decimal(5, 2)
   trackInventory   Boolean       @default(true) @map("track_inventory")
+  codEligible      Boolean       @default(true) @map("cod_eligible")
   status           ProductStatus @default(DRAFT)
   isFeatured       Boolean       @default(false) @map("is_featured")
   isBestSeller     Boolean       @default(false) @map("is_best_seller")

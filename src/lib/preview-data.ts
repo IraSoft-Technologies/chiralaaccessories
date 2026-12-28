@@ -37,6 +37,7 @@ export interface StorefrontProductDTO {
   flashRemainingQty: number | null;
   availableStock: number;
   trackInventory: boolean;
+  codEligible?: boolean;
   reorderLevel: number;
   isFeatured: boolean;
   isBestSeller: boolean;

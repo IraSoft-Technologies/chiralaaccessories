@@ -88,6 +88,9 @@ export function ProductCard({ product }: { product: StorefrontProductDTO }) {
           {offPct > 0 && (
             <Badge variant="navy">{offPct}% OFF</Badge>
           )}
+          {product.codEligible === false && (
+            <Badge variant="warning">Prepaid Only</Badge>
+          )}
         </div>
 
         <div className="absolute top-3 right-3">

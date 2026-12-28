@@ -22,6 +22,8 @@ export async function GET(req: Request) {
         totalSavings: 0,
         itemCount: 0,
         isMember: false,
+        codAllowed: true,
+        codBlockedItems: [],
       });
     }
 
@@ -87,6 +89,8 @@ export async function GET(req: Request) {
         totalSavings: 0,
         itemCount: 0,
         isMember: Boolean(customer?.activeMembership),
+        codAllowed: true,
+        codBlockedItems: [],
       });
     }
 
@@ -158,10 +162,16 @@ export async function GET(req: Request) {
         quantity: item.quantity,
         availableStock,
         inStock: availableStock >= item.quantity,
+        codEligible: p.codEligible,
         pricing: effective,
         lineTotal,
       };
     });
+
+    const codBlockedItems = Array.from(
+      new Set(items.filter((i) => !i.codEligible).map((i) => i.name))
+    );
+    const codAllowed = codBlockedItems.length === 0;
 
     let couponDiscount = 0;
     let couponError: string | null = null;
@@ -198,6 +208,8 @@ export async function GET(req: Request) {
       estimatedTotal: roundMoney(Math.max(0, subtotal - couponDiscount)),
       itemCount,
       isMember: Boolean(memberCtx),
+      codAllowed,
+      codBlockedItems,
     });
   } catch (err) {
     return handleApiError(err);
